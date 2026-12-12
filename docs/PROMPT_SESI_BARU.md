@@ -1,4 +1,4 @@
-Lanjutkan proyek Portal Zakat (UAS Basis Data), Laravel 13, folder D:\semester 5\basdat\UAS_BASDAT_26, branch fitur-dw. Baca dulu docs/HANDOFF_SESI.md (terutama bagian 8: revisi dashboard) dan memori proyek, lalu cek git status. Jangan ubah apa pun sebelum saya setuju.
+Lanjutkan proyek Portal Zakat (UAS Basis Data), Laravel 13, folder D:\semester 5\basdat\UAS_BASDAT_26, branch fitur-dw. Baca dulu docs/HANDOFF_SESI.md (terutama bagian 8: peta 3D) dan memori proyek, lalu cek git status. Jangan ubah apa pun sebelum saya setuju.
 
 ATURAN
 - Bahasa Indonesia, santai, jangan bertele-tele. Kerjakan bertahap dan kabari tiap langkah. Setelah saya setuju, lanjut sampai selesai tanpa minta izin di tiap langkah.
@@ -10,17 +10,20 @@ ATURAN
   MySQL: C:\laragon\bin\mysql\mysql-8.0.30-winx64\bin\mysql.exe -uroot
   (php di PATH adalah XAMPP 8.2, jangan dipakai)
 - Preview: konfigurasi "portal-zakat" di .claude/launch.json. Akun demo panitia: panitia.1@demo.test / Panti12345.
-- Backup database ke D:\semester 5\basdat\backup_db\ sebelum mengubah data (termasuk sebelum menekan tombol Perbarui data).
-- Pilih sendiri skill yang cocok dan sebut singkat. Untuk tugas ini minimal: brainstorming, impeccable / frontend-design / ui-ux-pro-max, dataviz, dan humanizer / ai-paraphrase.
+- Backup database ke D:\semester 5\basdat\backup_db\ sebelum mengubah data.
+- Jangan mengubah bagian lain di luar peta (halaman depan, login, tab lain) kecuali saya minta.
+- Pilih sendiri skill yang cocok dan sebut singkat. Minimal: brainstorming, frontend-design / impeccable, dan dataviz.
 
 KEADAAN SEKARANG
-- 137 test lulus. 8 commit terbaru belum di-push (fork/fitur-dw masih di 97b3b45), dan PR #3 belum ada komentar tim.
-- Tab "Muzakki & pemerataan" baru dirombak: sekarang membaca fakta_pemerataan dan fakta_aliran_zakat. Rancangannya ada di docs/superpowers/specs/2026-12-12-tab-muzakki-pemerataan-design.md.
+- 137 test lulus. 10 commit belum di-push (fork/fitur-dw masih di 97b3b45). PR #3 belum ada komentar tim.
+- Dashboard /analitik sudah dirombak: sidebar, tab Penyaluran / Pemerataan / Muzakki dipisah, dan teksnya sudah ditulis ulang.
+- Peta di tab Pemerataan sekarang SVG 2D datar, dan menurut saya jelek.
 
-REVISI YANG HARUS DIKERJAKAN (dashboard /analitik)
-1. Ada bagian yang kelihatan bisa diklik tapi tidak bisa. Contohnya tulisan "Portal Zakat" di header hijau. Cek semua elemen sejenis di /analitik, halaman provinsi, dan halaman kab/kota, lalu perbaiki.
-2. Bedanya tab Penyaluran dan tab Muzakki & pemerataan belum jelas buat saya. Dua-duanya sama-sama menunjukkan zakat tersalur ke mana. Jelaskan dulu dengan bahasa sederhana, lalu usulkan cara membuat tiap tab menjawab pertanyaan yang berbeda (opsi ada di HANDOFF bagian 8). Tunggu saya pilih.
-3. Desain dashboard masih AI slop. Rombak tampilannya dengan acuan dashboard profesional dari 21st.dev, Three UI, dan Horizon UI. Tone warnanya tetap sama dengan web zakat kita (hijau #325c1c, emas #d9a520, krem). Hindari warna neon/menyala (kuning #ffc933, oranye #e8892b) di kategori indeks, legenda peta, dan header. Kalau ragu, minta screenshot referensi ke saya.
-4. Kata-kata di dashboard terdengar seperti AI. Tulis ulang judul, subjudul, label, pesan kosong, dan tooltip peta supaya terdengar seperti tulisan orang (pakai skill humanizer). Jangan menambah teks teori.
+TUGAS: PETA 3D YANG BAGUS
+Ganti peta di tab Pemerataan, halaman provinsi, dan halaman kab/kota dengan peta 3D yang benar-benar bagus dan tidak terlihat AI slop. Versi 3D lama (diorama Three.js + tokoh baju adat) ada di commit f134720 sebagai titik awal, tapi tampilannya harus naik kelas. Warna tetap palet web zakat (hijau #325c1c, emas #d9a520, krem), tanpa kuning/oranye menyala.
 
-Mulai dengan: cek git status, jawab poin 2 dengan bahasa sederhana, lalu tunjukkan rencana desain (arah warna, tipografi, contoh kartu sebelum/sesudah, dan daftar teks yang akan diganti) sebelum mengubah kode.
+Mulai dengan:
+1. Cari referensi peta 3D yang bagus (misalnya peta ekstrusi atau diorama dari proyek data-viz terkenal) dan tunjukkan 2-3 arah gaya beserta contohnya.
+2. Tanya saya soal tokoh baju adat: dipertahankan, dikurangi, atau dibuang.
+3. Tunjukkan mockup atau prototipe kecil sebelum mengubah kode utama.
+Kalau ragu, minta screenshot referensi ke saya.

@@ -8,7 +8,7 @@ Diperbarui 12 Desember 2026. Baca file ini dulu, lalu cek git status dan databas
 - Pengguna: Aril Satrio (GitHub `satrio-lakers`). Pakai bahasa Indonesia yang santai dan tidak bertele-tele.
 - Repo kelompok: `origin` = `Noyelz/basdat_kelompok_i_2026` (publik; Aril tidak bisa push langsung). Fork: `fork` = `satrio-lakers/basdat_kelompok_i_2026`. Alurnya push ke fork lalu buka Pull Request.
 - `gh` CLI tidak terpasang. Status PR dicek lewat API publik GitHub (`https://api.github.com/repos/Noyelz/basdat_kelompok_i_2026/pulls/3`).
-- Dokumen: `PANDUAN_LENGKAP_PORTAL_ZAKAT.md`, `!wajib_baca.md`, `docs/DEMO_AKUN.md`, `docs/TOKOH_BAJU_ADAT.md`, rancangan di `docs/superpowers/specs/`, rencana di `docs/superpowers/plans/`.
+- Dokumen: `PANDUAN_LENGKAP_PORTAL_ZAKAT.md`, `!wajib_baca.md`, `docs/DEMO_AKUN.md`, `docs/TOKOH_BAJU_ADAT.md`, `docs/PROMPT_SESI_BARU.md` (prompt untuk sesi berikutnya), rancangan di `docs/superpowers/specs/`, rencana di `docs/superpowers/plans/`.
 
 ## 2. Aturan kerja
 
@@ -26,7 +26,7 @@ Diperbarui 12 Desember 2026. Baca file ini dulu, lalu cek git status dan databas
 
 - `origin/main` = `5209507` (merge PR #2).
 - Branch aktif `fitur-dw`: 21 commit di atas `origin/main`.
-- `fork/fitur-dw` masih di `97b3b45`. **9 commit terbaru belum di-push** (tombol Perbarui data, rombakan tab pemerataan, revisi dashboard bagian 8, dokumen), jadi belum masuk PR #3. Aril minta jangan push dulu.
+- `fork/fitur-dw` masih di `97b3b45`. **10 commit terbaru belum di-push** (tombol Perbarui data, rombakan tab pemerataan, revisi dashboard, dokumen), jadi belum masuk PR #3. Aril minta jangan push dulu.
 - PR #3 (`fitur-dw` → `Noyelz/main`) masih open, belum di-merge, tanpa konflik, dan belum ada komentar atau review dari tim.
 - Branch lama (`cadangan-main-lama`, `cadangan-sebelum-bersih`, `fase7-peta-3d`, `perbaikan-maal`, `fase4-data-demo`, `fitur-peta`) jangan di-push. Boleh dihapus kalau Aril setuju.
 
@@ -47,7 +47,8 @@ Diperbarui 12 Desember 2026. Baca file ini dulu, lalu cek git status dan databas
    - DW 2 Muzakki & pemerataan: `fakta_aliran_zakat` dan `fakta_pemerataan`.
    - DW 3 Pembayaran: `fakta_pembayaran`.
    - ETL dijalankan dengan `php artisan app:etl-dw` (full refresh). Kode: `app/Support/EtlDw.php`.
-4. Dashboard `/analitik` (panitia + admin) bertab Ringkasan, Penyaluran, Pemerataan (peta 2D), Muzakki, dan Pembayaran, dengan sidebar kiri.
+4. Dashboard `/analitik` (panitia + admin) bertab Ringkasan, Penyaluran, Pemerataan, Muzakki, dan Pembayaran, dengan sidebar kiri. Rancangan: `docs/superpowers/specs/2026-12-12-revisi-dashboard-analitik-design.md`.
+   - Penyaluran menjawab "sudah sampai, berapa lama". Pemerataan menjawab "ke mana, adil atau tidak" (peta, kab/kota tertinggal, indeks, pivot, panti terbesar). Muzakki menjawab "siapa dan dari mana".
    - Filter Periode/Dari/Sampai/Jenis/Pulau/Provinsi/Kanal.
    - Grafik kolom yang bisa di-drill-down dan pivot heatmap.
    - Halaman `/analitik/provinsi/{slug}` dan `/{kab}`.
@@ -57,19 +58,16 @@ Diperbarui 12 Desember 2026. Baca file ini dulu, lalu cek git status dan databas
    - Pengaman: ETL berjalan dalam satu transaksi, jadi data lama tetap tampil dan tetap utuh kalau ETL gagal. Kunci `Cache::lock('etl-dw', 300)` dipakai bersama `app:etl-dw`. Batas waktu PHP dinaikkan ke 300 detik.
    - Uji coba: sudah dites di browser. ETL nyata selesai dalam ±15 detik, dan filter tetap setelah halaman kembali.
 
-6. **Tab Muzakki & pemerataan dirombak** (12 Des 2026, rancangan `docs/superpowers/specs/2026-12-12-tab-muzakki-pemerataan-design.md`):
-   - Sebelumnya tab ini membaca `fakta_penyaluran` seperti tab Penyaluran, sehingga isinya terasa sama.
-   - Sekarang tab ini membaca `fakta_pemerataan` lewat `OlapDw::pemerataan()`: KPI kab/kota merata, tabel kab/kota paling tertinggal, dan sebaran indeks.
-   - Data muzakki dibaca dari `fakta_aliran_zakat` lewat `OlapDw::muzakki()`: asal muzakki per provinsi dan frekuensi berzakat.
-   - Peta dan tabel arus antarprovinsi tetap seperti sebelumnya.
+6. **Indeks pemerataan** dibaca dari `fakta_pemerataan` (`OlapDw::pemerataan()`), data muzakki dari `fakta_aliran_zakat` (`OlapDw::muzakki()`, `OlapDw::aliran()`). Penjelasan indeks: `docs/superpowers/specs/2026-12-12-tab-muzakki-pemerataan-design.md`.
+7. **Revisi dashboard 12 Des 2026** (commit `e10d754`): tab dipecah, sidebar, kartu tanpa garis tepi dengan ikon KPI, palet indeks kalem (`#325c1c`, `#7aa64f`, `#e8c873`, `#a5662e`, `#e4dfcf`), teks ditulis ulang, "Portal Zakat" jadi tautan, dan hover baris tabel hanya untuk baris tautan.
 
 ## 6. Belum selesai
 
-- Revisi dashboard bagian 8 sudah dikerjakan (12 Des 2026). Tunggu tanggapan Aril atas tampilan barunya.
-- Push commit terbaru ke `fork/fitur-dw` supaya PR #3 ikut terupdate. Tunggu izin Aril; tahan dulu sampai revisi bagian 8 selesai.
+- **Prioritas: peta 3D yang bagus. Lihat bagian 8.**
+- Push commit terbaru ke `fork/fitur-dw` supaya PR #3 ikut terupdate. Tunggu izin Aril; tahan dulu sampai peta 3D selesai.
 - `docs/DW_PANDUAN.md`: skema bintang, alur ETL, contoh query OLAP, dan naskah demo ujian.
 - Perbaikan dari hasil evaluasi tim atas PR #3 (belum ada komentar).
-- Tokoh baju adat dan peta 3D sudah dicopot dari dashboard (keputusan Aril, 12 Des 2026). `docs/TOKOH_BAJU_ADAT.md` tinggal arsip; kodenya ada di commit `990334a`.
+- Rumus indeks pemerataan ditulis di tiga tempat (`EtlDw::pemerataan`, `OlapDw::pemerataan`, `PetaZakatController::pemerataan`) dan sebaiknya disatukan.
 
 ## 7. Catatan kecil yang ditunda
 
@@ -83,45 +81,32 @@ Diperbarui 12 Desember 2026. Baca file ini dulu, lalu cek git status dan databas
 - Sesi di perangkat lain tidak keluar setelah reset kata sandi.
 - Seeder operasional dan migration metode pembayaran tidak atomik.
 
-## 8. Revisi dashboard dari Aril (12 Des 2026, setelah rombakan tab pemerataan)
+## 8. Peta 3D yang bagus (prioritas berikutnya)
 
-**Status: selesai.** Rancangannya ada di `docs/superpowers/specs/2026-12-12-revisi-dashboard-analitik-design.md`.
-- Tab dipecah dengan opsi (a)+(b): Penyaluran (sampai atau belum, berapa lama), Pemerataan (peta, kab/kota tertinggal, sebaran indeks, pivot, panti terbesar), dan Muzakki (asal, frekuensi, arus antarprovinsi).
-- Peta jadi choropleth SVG datar tanpa Three.js dan tanpa tokoh. Paket `three` dicopot.
-- Kerangka sidebar dipakai bersama oleh /analitik, halaman provinsi, dan halaman kab/kota.
-- Kartu tanpa garis tepi, ikon KPI, dan palet indeks yang lolos validator dataviz: `#325c1c`, `#7aa64f`, `#e8c873`, `#a5662e`, `#e4dfcf`.
-- "Portal Zakat" kini tautan ke beranda. Hover baris tabel hanya ada di baris yang berupa tautan (kab/kota tertinggal).
-- Teks sudah ditulis ulang.
+**Kenapa:** di commit `e10d754` peta 3D diganti peta SVG datar. Aril menilai hasilnya "sangat jelek" dan minta peta 3D lagi, asal benar-benar bagus dan tidak terlihat seperti AI slop.
 
-Catatan asli permintaannya:
+**Keadaan sekarang:**
+- `resources/js/peta/main.js` berisi peta choropleth SVG 2D dengan tiga mode: Indonesia per provinsi (tab Pemerataan), kab/kota satu provinsi, dan satu kab/kota yang disorot.
+- Panel peringkat `#panel`, legenda bertingkat, dan tooltip kartu putih ada di `public/css/dashboard.css` (bagian "Peta choropleth").
+- Paket `three` sudah dicopot dari `package.json`. Pasang lagi dengan `npm install three`.
+- Versi 3D lama (diorama Three.js dan tokoh baju adat) ada di commit `f134720`: `resources/js/peta/main.js` dan `resources/js/peta/tokoh.js`. Lihat dengan `git show f134720:resources/js/peta/main.js`.
+- Data peta: `GET /analitik/peta/data` (`PetaZakatController`), GeoJSON di `public/geo/provinsi.json` dan `public/geo/kabkota/{slug}.json`.
 
-Aril menilai dashboard `/analitik` masih terasa "AI slop". Kerjakan dengan alur brainstorming: usulkan dulu, tunggu setuju, baru kerjakan sampai selesai.
+**Yang membuat versi 3D lama terasa AI slop (dari pengamatan, perlu dikonfirmasi ke Aril):**
+- tokoh berdesakan di setiap provinsi;
+- warna kuning/oranye menyala;
+- latar gradasi biru;
+- label dengan "Artinya: …".
 
-1. **Ada bagian yang terlihat bisa diklik tapi tidak bisa.**
-   - Di header hijau, "Portal Zakat" hanya `<strong>` dan tidak bisa diklik: `resources/views/analitik/index.blade.php:38`, `provinsi.blade.php:59`, `kabkota.blade.php:24`.
-   - Jadikan tautan (misalnya ke `/home`) atau bedakan gayanya dari elemen yang bisa diklik.
-   - Telusuri juga elemen lain yang kelihatan interaktif tapi tidak, misalnya kartu KPI, baris tabel yang berubah warna saat di-hover, atau batang grafik tanpa tautan. Perbaiki semua, jangan hanya satu.
-2. **Beda tab Penyaluran dan tab Muzakki & pemerataan belum jelas.** Kata Aril, dua-duanya sama-sama menunjukkan zakat tersalur ke mana.
-   - Penyaluran sekarang: status dan kecepatan (sudah sampai di panti atau belum, lama hari, panti penerima terbesar, pivot wilayah × waktu).
-   - Pemerataan sekarang: keadilan sebaran dibanding kebutuhan (indeks per mustahik terhadap rata-rata provinsi, kab/kota tertinggal) ditambah asal dan frekuensi muzakki.
-   - Yang tumpang tindih: "panti penerima terbesar" dan pivot wilayah di Penyaluran mirip dengan peta dan tabel "tertinggal" di Pemerataan.
-   - Opsi yang bisa dibahas dengan Aril:
-     - (a) Penyaluran fokus pada proses (status, waktu, antrean) dan semua sudut wilayah pindah ke Pemerataan.
-     - (b) Pecah menjadi tab Muzakki dan tab Pemerataan.
-     - (c) Ganti nama tab dan judul kartu supaya pertanyaan yang dijawab tiap tab langsung terbaca.
-   - Penjelasan indeks pemerataan ada di `docs/superpowers/specs/2026-12-12-tab-muzakki-pemerataan-design.md`. Rumusnya ditulis di tiga tempat (`EtlDw::pemerataan`, `OlapDw::pemerataan`, `PetaZakatController::pemerataan`) dan sebaiknya disatukan.
-3. **Desain masih terasa AI slop.**
-   - Rombak tampilan dashboard. Cari acuan dari dashboard profesional: 21st.dev, Three UI, dan Horizon UI.
-   - Tetap pakai palet web zakat: hijau `#325c1c`, emas `#d9a520`, krem `#f6f4ec`, teks `#22301c`. Font tetap Plus Jakarta Sans.
-   - **Hindari warna neon/menyala.** Contohnya kuning `#ffc933` dan oranye `#e8892b` di kategori indeks dan legenda peta (`resources/js/peta/data.js`, `tab/pemerataan.blade.php`), serta kuning `#ffc933` di header.
-   - Ganti dengan warna yang lebih kalem dan senada (gradasi hijau–emas tua–krem).
-   - Kalau ragu soal arah desain, minta screenshot referensi ke Aril.
-   - Pakai skill `impeccable` / `frontend-design` / `ui-ux-pro-max` dan `dataviz`.
-4. **Teks di dashboard terdengar seperti AI.**
-   - Tulis ulang semua judul kartu, subjudul, label, pesan kosong, dan tooltip peta (`resources/js/peta/main.js`, misalnya "Artinya: …") supaya terdengar seperti tulisan orang.
-   - Gaya yang dicari: pendek, natural, dan tanpa pola AI.
-   - Pakai skill `humanizer` / `ai-paraphrase`.
-   - Jangan menambah teks teori di layar.
+**Yang perlu dibahas dulu dengan Aril (brainstorming, satu per satu):**
+- Tokoh baju adat dipertahankan, dikurangi, atau dibuang.
+- Gaya 3D yang diinginkan: peta ekstrusi (tinggi provinsi = nilai zakat), diorama low-poly, atau gaya lain.
+- Minta screenshot atau tautan referensi yang Aril suka.
 
-Setelah revisi: jalankan `artisan test`, lalu `npm run build` kalau `resources/js/peta/` diubah. Cek semua tab di preview `portal-zakat`, commit tanpa trailer Claude, dan jangan push sebelum diminta.
+**Batasan:**
+- Palet web: hijau `#325c1c`, emas `#d9a520`, krem `#f6f4ec`, tanpa kuning/oranye menyala.
+- Tetap ringan di laptop low-spec: `setPixelRatio` maksimal 1,5, render hanya saat ada perubahan, dan cadangan 2D bila WebGL tidak ada.
+- Panel peringkat, legenda, dan tooltip versi sekarang boleh dipertahankan.
+- Halaman provinsi dan kab/kota ikut memakai peta yang sama.
 
+**Setelah selesai:** `npm run build`, `artisan test`, cek tab Pemerataan dan halaman provinsi/kab-kota di preview, lalu commit tanpa trailer Claude. Jangan push.
