@@ -13,11 +13,12 @@ use Illuminate\View\View;
 
 /**
  * Dashboard OLAP /analitik: satu halaman bertab, semuanya membaca data warehouse zakat_dw.
- * Ringkasan · DW 1 Penyaluran · DW 2 Muzakki & Pemerataan (peta 3D) · DW 3 Pembayaran.
+ * Ringkasan · Penyaluran (sudah sampai, berapa lama) · Pemerataan (ke mana, adil atau tidak)
+ * · Muzakki (siapa dan dari mana) · Pembayaran (lewat kanal apa).
  */
 class AnalitikController extends Controller
 {
-    public const TAB = ['ringkasan' => 'Ringkasan', 'penyaluran' => 'Penyaluran', 'pemerataan' => 'Muzakki & pemerataan', 'pembayaran' => 'Pembayaran'];
+    public const TAB = ['ringkasan' => 'Ringkasan', 'penyaluran' => 'Penyaluran', 'pemerataan' => 'Pemerataan', 'muzakki' => 'Muzakki', 'pembayaran' => 'Pembayaran'];
 
     public function index(Request $request): View
     {
@@ -43,8 +44,9 @@ class AnalitikController extends Controller
             $f = OlapDw::filter($q);
             $data = match ($tab) {
                 'ringkasan' => ['nasional' => AnalitikDw::nasional($f), 'penyaluran' => OlapDw::penyaluran($f), 'pembayaran' => OlapDw::pembayaran($f)],
-                'penyaluran' => ['penyaluran' => OlapDw::penyaluran($f, $q['pivot'] ?? 'wilayah-waktu', $q['wil'] ?? null)],
-                'pemerataan' => ['merata' => OlapDw::pemerataan($f), 'muzakki' => OlapDw::muzakki($f), 'aliran' => OlapDw::aliran($f)],
+                'penyaluran' => ['penyaluran' => OlapDw::penyaluran($f)],
+                'pemerataan' => ['merata' => OlapDw::pemerataan($f), 'penyaluran' => OlapDw::penyaluran($f, $q['pivot'] ?? 'wilayah-waktu', $q['wil'] ?? null)],
+                'muzakki' => ['muzakki' => OlapDw::muzakki($f), 'aliran' => OlapDw::aliran($f)],
                 'pembayaran' => ['pembayaran' => OlapDw::pembayaran($f)],
             };
             $pilihan = [

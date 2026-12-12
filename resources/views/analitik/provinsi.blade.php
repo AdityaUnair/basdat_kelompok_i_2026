@@ -51,31 +51,34 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $p['nama'] }} · Analitik Zakat</title>
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
     <link rel="stylesheet" href="{{ asset('css/analitik.css') }}">
     @vite('resources/js/peta/main.js')
 </head>
-<body class="hal-rinci">
-    <header class="atas">
-        <strong>Portal Zakat · Analitik</strong>
-        <a href="{{ route('home') }}">← Kembali ke dashboard</a>
-    </header>
-    <main class="isi">
-        <p class="remah-atas"><a href="{{ route('analitik.index') }}">Analitik</a> › <a href="{{ route('analitik.index', ['tab' => 'pemerataan']) }}">Peta Indonesia</a> › {{ $p['nama'] }}</p>
-
-        {{-- Peta 3D provinsi: kab/kota diwarnai sudah / belum terjamah. --}}
-        <div id="peta-zakat" data-url="{{ route('analitik.peta.data') }}" data-geo="{{ asset('geo') }}" data-peta="{{ route('analitik.index', ['tab' => 'pemerataan']) }}"
-             data-provinsi="{{ $p['nama'] }}" data-status='@json(collect($p['kab'])->pluck('status', 'nama'))'>
-            <div id="remah"></div>
-            <div id="panggung" role="img" aria-label="Peta {{ $p['nama'] }}: kabupaten/kota yang sudah dan belum menerima zakat"></div>
-            <div id="legenda"></div>
+<body class="dash hal-rinci">
+<div class="kerangka">
+    @include('analitik._sisi', ['aktif' => 'pemerataan'])
+    <div class="utama">
+    <header class="dash-kepala">
+        <div>
+            <nav class="remah-atas" aria-label="Lokasi"><a href="{{ route('analitik.index', ['tab' => 'pemerataan']) }}">Pemerataan</a> <span aria-hidden="true">/</span> {{ $p['nama'] }}</nav>
+            <h1>{{ $p['nama'] }}</h1>
+            <p class="dash-segar-waktu">{{ $p['kelompok'] }} · gudang beras di {{ $p['ibu_kota'] }} · {{ $angka($p['panti_total']) }} panti mitra</p>
         </div>
-
-        <section class="ringkas">
-            <div>
-                <h1>{{ $p['nama'] }}</h1>
-                <p class="sub">{{ $p['kelompok'] }} · gudang beras di {{ $p['ibu_kota'] }} · {{ $angka($p['panti_total']) }} panti mitra</p>
-                @include('analitik._lingkaran', ['cakupan' => $p['cakupan'], 'ukuran' => 140])
-            </div>
+    </header>
+    <main class="dash-isi">
+        <div class="baris lebar-sempit">
+            <section class="kartu">
+                <div class="kartu-kepala"><div><h2>Kab/kota di {{ $p['nama'] }}</h2><p>Klik yang hijau untuk melihat pantinya</p></div></div>
+                <div id="peta-zakat" data-url="{{ route('analitik.peta.data') }}" data-geo="{{ asset('geo') }}" data-peta="{{ route('analitik.index', ['tab' => 'pemerataan']) }}"
+                     data-provinsi="{{ $p['nama'] }}" data-status='@json(collect($p['kab'])->pluck('status', 'nama'))'>
+                    <div id="panggung" role="img" aria-label="Peta {{ $p['nama'] }}: kabupaten/kota yang sudah dan belum menerima zakat"></div>
+                    <div id="legenda"></div>
+                </div>
+            </section>
+            <section class="kartu ringkas">
+                <div class="kartu-kepala"><h2>Cakupan</h2></div>
+                @include('analitik._lingkaran', ['cakupan' => $p['cakupan'], 'ukuran' => 128])
             <div class="angka">
                 <small>Zakat fitrah tersalur</small>
                 <strong>{{ AnalitikDw::beras($p['fitrah']['kg_tersalur']) }} beras</strong>
@@ -86,17 +89,18 @@
                 <strong>{{ AnalitikDw::rupiah($p['maal']['rp_tersalur']) }}</strong>
                 <span>dari {{ AnalitikDw::rupiah($p['maal']['rp']) }} yang dibayarkan · {{ $angka($p['maal']['transaksi']) }} transaksi</span>
             </div>
-        </section>
+            </section>
+        </div>
 
         {{-- Diagram batang kab/kota --}}
-        <section class="bagian" data-tampil="fitrah">
+        <section class="kartu bagian" data-tampil="fitrah">
             <div class="bagian-kepala">
                 <div>
                     @foreach (['fitrah' => 'fitrah_kg', 'maal' => 'maal_rp'] as $jenis => $kolom)
                         @php $teratas = $batang[$jenis][0]; @endphp
                         <div class="hanya-{{ $jenis }}">
                             <h2>@if ($teratas[$kolom] > 0){{ $teratas['nama'] }} menerima {{ $jenis === 'fitrah' ? 'beras fitrah' : 'zakat maal' }} terbanyak @else Belum ada zakat {{ $jenis }} di provinsi ini @endif</h2>
-                            <p class="sub">{{ $menerimaJenis($kolom) }} dari {{ count($p['kab']) }} kabupaten/kota sudah menerima {{ $jenis === 'fitrah' ? 'beras' : 'zakat maal' }}.</p>
+                            <p class="sub">{{ $menerimaJenis($kolom) }} dari {{ count($p['kab']) }} kab/kota sudah menerima {{ $jenis === 'fitrah' ? 'beras' : 'zakat maal' }}</p>
                         </div>
                     @endforeach
                 </div>
@@ -124,12 +128,12 @@
         </section>
 
         {{-- Diagram garis per bulan --}}
-        <section class="bagian garis" data-tampil="fitrah">
+        <section class="kartu bagian garis" data-tampil="fitrah">
             <div class="bagian-kepala">
                 <div>
                     <h2 class="hanya-fitrah">@if ($seri['fitrah']['kosong']) Belum ada zakat fitrah @else Beras fitrah memuncak setiap Ramadan @endif</h2>
                     <h2 class="hanya-maal">@if ($seri['maal']['kosong']) Belum ada zakat maal @else Zakat maal tertinggi pada {{ $namaBulan($seri['maal']['puncak']) }} @endif</h2>
-                    <p class="sub">Zakat yang dibayarkan per bulan, Januari 2024 sampai sekarang.</p>
+                    <p class="sub">Per bulan, sejak Januari 2024</p>
                 </div>
                 <div class="saklar" role="group" aria-label="Jenis zakat">
                     <button type="button" data-pilih="fitrah" aria-pressed="true">Fitrah (kg beras)</button>
@@ -171,18 +175,18 @@
             </svg>
             <div class="garis-tip" hidden></div>
             </div>
-            <p class="ket"><i></i>Ramadan · arahkan kursor ke grafik untuk melihat angka tiap bulan</p>
+            <p class="ket"><i></i>Ramadan</p>
         </section>
 
         {{-- Per tahun --}}
-        <section class="bagian">
+        <section class="kartu bagian">
             <div class="bagian-kepala">
                 <div>
                     <h2>Per tahun</h2>
-                    <p class="sub">Tahun 2026 dihitung sampai hari ini.</p>
+                    <p class="sub">{{ now()->year }} dihitung sampai hari ini</p>
                 </div>
             </div>
-            <table class="tahunan">
+            <div class="tabel-wadah"><table class="tabel">
                 <thead><tr><th>Tahun</th><th class="ang">Beras fitrah</th><th class="ang">Zakat maal</th><th class="ang">Panti menerima</th><th class="ang">Kab/kota terjamah</th></tr></thead>
                 <tbody>
                     @forelse ($p['tahunan'] as $t)
@@ -194,13 +198,15 @@
                             <td class="ang">{{ $angka($t['kab']) }} dari {{ count($p['kab']) }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="redup">Belum ada zakat yang dibayarkan ke provinsi ini.</td></tr>
+                        <tr><td colspan="5" class="kosong">Belum ada zakat untuk provinsi ini.</td></tr>
                     @endforelse
                 </tbody>
-            </table>
+            </table></div>
         </section>
-        <p class="redup">Sumber: data warehouse zakat_dw @if ($p['etl']) (diperbarui {{ CarbonImmutable::parse($p['etl'], 'UTC')->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y, H.i') }} WIB) @endif. Batas wilayah © Badan Informasi Geospasial.</p>
+        <p class="dash-kaki">Data: zakat_dw @if ($p['etl']) · diperbarui {{ CarbonImmutable::parse($p['etl'], 'UTC')->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y, H.i') }} WIB @endif · batas wilayah © Badan Informasi Geospasial</p>
     </main>
+    </div>
+</div>
     <div id="tip" hidden></div>
     <script>
         // Kursor di diagram garis: garis vertikal di bulan terdekat, beserta nama bulan dan angkanya.

@@ -11,31 +11,35 @@
 
 <div class="baris kpi">
     <div class="kartu">
+        @include('analitik._ikon', ['n' => 'struk'])
         <small>Pesanan zakat</small>
         <strong>{{ $angka($b['pesanan']) }}</strong>
-        <span>{{ $angka($b['pesanan'] - $b['berhasil']) }} batal, kedaluwarsa, atau menunggu</span>
+        <span>{{ $angka($b['pesanan'] - $b['berhasil']) }} batal, kedaluwarsa, atau belum dibayar</span>
     </div>
     <div class="kartu">
+        @include('analitik._ikon', ['n' => 'centang', 'emas' => true])
         <small>Berhasil dibayar</small>
         <strong>{{ $persen($b['berhasil'], $b['pesanan']) }}%</strong>
         <span>{{ $angka($b['berhasil']) }} pembayaran</span>
         <div class="meter"><i style="width:{{ $persen($b['berhasil'], $b['pesanan']) }}%"></i></div>
     </div>
     <div class="kartu">
-        <small>Nilai yang dibayar</small>
+        @include('analitik._ikon', ['n' => 'uang'])
+        <small>Total dibayar</small>
         <strong>{{ $rupiah($b['rp']) }}</strong>
-        <span>termasuk biaya admin dan ongkos kirim</span>
+        <span>sudah termasuk biaya admin dan ongkir</span>
     </div>
     <div class="kartu">
-        <small>Rata-rata waktu bayar</small>
+        @include('analitik._ikon', ['n' => 'waktu', 'emas' => true])
+        <small>Waktu sampai dibayar</small>
         <strong>{{ $b['menit'] !== null ? $angka($b['menit']).' menit' : '–' }}</strong>
-        <span>dari pesanan dibuat sampai dibayar</span>
+        <span>rata-rata sejak pesanan dibuat</span>
     </div>
 </div>
 
 <section class="kartu">
     <div class="kartu-kepala">
-        <div><h2>Pembayaran berhasil per {{ strtolower(\App\Support\OlapDw::BUTIR[$f['per']]) }} menurut kanal</h2><p>Klik kolom untuk melihat rinciannya</p></div>
+        <h2>Pembayaran berhasil per {{ strtolower(\App\Support\OlapDw::BUTIR[$f['per']]) }}</h2>
         <div class="kartu-kendali">
             <div class="legenda-kecil">@foreach ($kanalGrafik as $k)<span><i class="titik" style="background:{{ $warna[$k] }}"></i>{{ $namaKanal[$k] }}</span>@endforeach</div>
             @include('analitik._per')
@@ -55,13 +59,13 @@
             @endforeach
         </div>
     @else
-        <p class="kosong">Belum ada pembayaran pada filter ini.</p>
+        <p class="kosong">Tidak ada pembayaran untuk filter ini.</p>
     @endif
 </section>
 
 <div class="baris lebar-sempit">
     <section class="kartu">
-        <div class="kartu-kepala"><div><h2>Kinerja kanal</h2><p>Pesanan yang ditinggalkan sebelum memilih kanal tercatat sebagai "Belum dipilih"</p></div></div>
+        <div class="kartu-kepala"><div><h2>Kanal mana yang paling lancar</h2><p>"Belum dipilih" = pesanan yang ditinggal sebelum memilih kanal</p></div></div>
         <div class="tabel-wadah">
             <table class="tabel">
                 <thead><tr><th>Kanal</th><th class="ang">Pesanan</th><th class="ang">Berhasil</th><th class="ang">Tingkat berhasil</th><th class="ang">Nilai</th><th class="ang">Waktu bayar</th></tr></thead>
@@ -81,7 +85,7 @@
         </div>
     </section>
     <section class="kartu">
-        <div class="kartu-kepala"><div><h2>Penyedia pembayaran</h2><p>Jumlah pembayaran berhasil</p></div></div>
+        <div class="kartu-kepala"><div><h2>Bank dan dompet digital</h2><p>Jumlah pembayaran berhasil</p></div></div>
         <div class="hbar">
             @foreach ($b['penyedia'] as $i => $p)
                 <span class="nm">{{ $p['nama'] }}</span>
@@ -94,7 +98,7 @@
 
 <section class="kartu">
     @php($jamRamai = array_search(max($b['jam']), $b['jam'], true))
-    <div class="kartu-kepala"><div><h2>Jam pembayaran</h2><p>Pembayaran berhasil menurut jam pesanan dibuat (WIB)@if (max($b['jam']) > 0), paling ramai pukul {{ sprintf('%02d.00', $jamRamai) }}@endif</p></div></div>
+    <div class="kartu-kepala"><div><h2>@if (max($b['jam']) > 0)Paling ramai pukul {{ sprintf('%02d.00', $jamRamai) }}@else Jam pembayaran @endif</h2><p>Pembayaran berhasil menurut jam pesanan dibuat (WIB)</p></div></div>
     <div class="kolom" style="height:200px">
         <div class="kolom-garis"><span><b>{{ $angka($maksJam) }}</b></span><span><b>{{ $angka($maksJam / 2) }}</b></span><span><b>0</b></span></div>
         @foreach ($b['jam'] as $j => $jumlah)

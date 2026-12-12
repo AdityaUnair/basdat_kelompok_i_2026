@@ -26,7 +26,7 @@ Diperbarui 12 Desember 2026. Baca file ini dulu, lalu cek git status dan databas
 
 - `origin/main` = `5209507` (merge PR #2).
 - Branch aktif `fitur-dw`: 21 commit di atas `origin/main`.
-- `fork/fitur-dw` masih di `97b3b45`. **8 commit terbaru belum di-push** (tombol Perbarui data, rombakan tab Muzakki & pemerataan, dokumen), jadi belum masuk PR #3. Aril minta jangan push dulu.
+- `fork/fitur-dw` masih di `97b3b45`. **9 commit terbaru belum di-push** (tombol Perbarui data, rombakan tab pemerataan, revisi dashboard bagian 8, dokumen), jadi belum masuk PR #3. Aril minta jangan push dulu.
 - PR #3 (`fitur-dw` → `Noyelz/main`) masih open, belum di-merge, tanpa konflik, dan belum ada komentar atau review dari tim.
 - Branch lama (`cadangan-main-lama`, `cadangan-sebelum-bersih`, `fase7-peta-3d`, `perbaikan-maal`, `fase4-data-demo`, `fitur-peta`) jangan di-push. Boleh dihapus kalau Aril setuju.
 
@@ -47,7 +47,7 @@ Diperbarui 12 Desember 2026. Baca file ini dulu, lalu cek git status dan databas
    - DW 2 Muzakki & pemerataan: `fakta_aliran_zakat` dan `fakta_pemerataan`.
    - DW 3 Pembayaran: `fakta_pembayaran`.
    - ETL dijalankan dengan `php artisan app:etl-dw` (full refresh). Kode: `app/Support/EtlDw.php`.
-4. Dashboard `/analitik` (panitia + admin) bertab Ringkasan, Penyaluran, Muzakki & pemerataan (peta 3D), dan Pembayaran.
+4. Dashboard `/analitik` (panitia + admin) bertab Ringkasan, Penyaluran, Pemerataan (peta 2D), Muzakki, dan Pembayaran, dengan sidebar kiri.
    - Filter Periode/Dari/Sampai/Jenis/Pulau/Provinsi/Kanal.
    - Grafik kolom yang bisa di-drill-down dan pivot heatmap.
    - Halaman `/analitik/provinsi/{slug}` dan `/{kab}`.
@@ -65,11 +65,11 @@ Diperbarui 12 Desember 2026. Baca file ini dulu, lalu cek git status dan databas
 
 ## 6. Belum selesai
 
-- **Revisi dashboard dari Aril: lihat bagian 8. Ini prioritas berikutnya.**
+- Revisi dashboard bagian 8 sudah dikerjakan (12 Des 2026). Tunggu tanggapan Aril atas tampilan barunya.
 - Push commit terbaru ke `fork/fitur-dw` supaya PR #3 ikut terupdate. Tunggu izin Aril; tahan dulu sampai revisi bagian 8 selesai.
 - `docs/DW_PANDUAN.md`: skema bintang, alur ETL, contoh query OLAP, dan naskah demo ujian.
 - Perbaikan dari hasil evaluasi tim atas PR #3 (belum ada komentar).
-- Pakaian adat di peta belum diverifikasi: `docs/TOKOH_BAJU_ADAT.md`.
+- Tokoh baju adat dan peta 3D sudah dicopot dari dashboard (keputusan Aril, 12 Des 2026). `docs/TOKOH_BAJU_ADAT.md` tinggal arsip; kodenya ada di commit `990334a`.
 
 ## 7. Catatan kecil yang ditunda
 
@@ -84,6 +84,16 @@ Diperbarui 12 Desember 2026. Baca file ini dulu, lalu cek git status dan databas
 - Seeder operasional dan migration metode pembayaran tidak atomik.
 
 ## 8. Revisi dashboard dari Aril (12 Des 2026, setelah rombakan tab pemerataan)
+
+**Status: selesai.** Rancangannya ada di `docs/superpowers/specs/2026-12-12-revisi-dashboard-analitik-design.md`.
+- Tab dipecah dengan opsi (a)+(b): Penyaluran (sampai atau belum, berapa lama), Pemerataan (peta, kab/kota tertinggal, sebaran indeks, pivot, panti terbesar), dan Muzakki (asal, frekuensi, arus antarprovinsi).
+- Peta jadi choropleth SVG datar tanpa Three.js dan tanpa tokoh. Paket `three` dicopot.
+- Kerangka sidebar dipakai bersama oleh /analitik, halaman provinsi, dan halaman kab/kota.
+- Kartu tanpa garis tepi, ikon KPI, dan palet indeks yang lolos validator dataviz: `#325c1c`, `#7aa64f`, `#e8c873`, `#a5662e`, `#e4dfcf`.
+- "Portal Zakat" kini tautan ke beranda. Hover baris tabel hanya ada di baris yang berupa tautan (kab/kota tertinggal).
+- Teks sudah ditulis ulang.
+
+Catatan asli permintaannya:
 
 Aril menilai dashboard `/analitik` masih terasa "AI slop". Kerjakan dengan alur brainstorming: usulkan dulu, tunggu setuju, baru kerjakan sampai selesai.
 

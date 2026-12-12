@@ -138,17 +138,19 @@ class EtlDwTest extends TestCase
         $buka(['tab' => 'penyaluran', 'per' => 'tahun'])->assertSee('per=bulan&amp;dari=2026-01&amp;sampai=2026-12', false);
 
         // Slice wilayah: provinsi tanpa transaksi.
-        $buka(['tab' => 'penyaluran', 'provinsi' => 'Bali'])->assertSee('Belum ada data pada filter ini');
+        $buka(['tab' => 'penyaluran', 'provinsi' => 'Bali'])->assertSee('Tidak ada data untuk filter ini');
 
-        // Pivot ditukar: waktu sebagai baris.
-        $buka(['tab' => 'penyaluran', 'pivot' => 'waktu-wilayah', 'wil' => 'provinsi'])->assertSee('<th>Kuartal</th>', false)->assertSee('K3 2026');
+        // Pivot ditukar: waktu sebagai baris (pivot ada di tab Pemerataan).
+        $buka(['tab' => 'pemerataan', 'pivot' => 'waktu-wilayah', 'wil' => 'provinsi'])->assertSee('<th>Kuartal</th>', false)->assertSee('K3 2026');
 
         // DW 3: dice jenis + kanal.
         $buka(['tab' => 'pembayaran'])->assertSee('67%');
         $buka(['tab' => 'pembayaran', 'jenis' => 'mal', 'kanal' => 'ewallet'])->assertSee('GoPay')->assertDontSee('<b>QRIS</b>', false);
 
-        // DW 2 dan ringkasan.
-        $buka(['tab' => 'pemerataan'])->assertSee('id="peta-zakat"', false);
+        // DW 2, muzakki, dan ringkasan. Tab Penyaluran tidak lagi memuat sudut wilayah.
+        $buka(['tab' => 'pemerataan'])->assertSee('id="peta-zakat"', false)->assertSee('Panti yang paling banyak menerima');
+        $buka(['tab' => 'penyaluran'])->assertDontSee('Wilayah × waktu')->assertSee('Sampai di tahap mana');
+        $buka(['tab' => 'muzakki'])->assertSee('Asal muzakki')->assertDontSee('id="peta-zakat"', false);
         $buka([])->assertSee('Pembayaran berhasil')->assertSee('Cakupan wilayah');
         $this->actingAs($panitia)->get(route('analitik.index', ['periode' => 'kemarin']))->assertSessionHasErrors('periode');
     }
@@ -182,11 +184,16 @@ class EtlDwTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'panitia', 'is_active' => true]))
             ->get(route('analitik.index', ['tab' => 'pemerataan']))
             ->assertOk()
-            ->assertSee('Kab/kota paling tertinggal')
+            ->assertSee('Kab/kota yang paling sedikit kebagian')
             ->assertSee('1 <span>/ 3</span>', false)        // kab/kota merata (maal)
-            ->assertSee('50% berzakat lebih dari sekali')    // 1 dari 2 muzakki
-            ->assertSeeInOrder(['Asal muzakki', 'Jawa Timur', '100%', 'Bali', '0%'])
+            ->assertSee(route('analitik.kabkota', ['jawa-timur', 'kab-sidoarjo']), false) // baris tertinggal bisa diklik
             ->assertSee('id="peta-zakat"', false);
+
+        $this->actingAs(User::factory()->create(['role' => 'panitia', 'is_active' => true]))
+            ->get(route('analitik.index', ['tab' => 'muzakki']))
+            ->assertOk()
+            ->assertSeeInOrder(['Berzakat lebih dari sekali', '50%'])  // 1 dari 2 muzakki
+            ->assertSeeInOrder(['Asal muzakki', 'Jawa Timur', '100%', 'Bali', '0%']);
     }
 
     public function test_province_page_shows_regencies_with_rice_and_money_separately(): void

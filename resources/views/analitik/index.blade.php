@@ -34,39 +34,30 @@
     @endif
 </head>
 <body class="dash">
-    <header class="atas">
-        <strong>Portal Zakat</strong>
-        <a href="{{ route('home') }}">← Kembali ke dashboard</a>
-    </header>
-
-    <div class="dash-kepala">
+<div class="kerangka">
+    @include('analitik._sisi', ['aktif' => $tab])
+    <div class="utama">
+    <header class="dash-kepala">
         <div>
-            <div class="dash-judul">
-                <h1>Analitik zakat</h1>
-                <div class="dash-segar">
-                    @if (session('etl_pesan'))<em class="etl-pesan etl-{{ session('etl_jenis') }}" role="status">{{ session('etl_pesan') }}</em>@endif
-                    @if ($etl)<span>Data per {{ CarbonImmutable::parse($etl, 'UTC')->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y, H.i') }} WIB</span>@endif
-                    <form method="POST" action="{{ route('analitik.perbarui') }}" id="form-segar">
-                        @csrf
-                        <button type="submit" class="tombol-segar">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-                            <b>Perbarui data</b>
-                        </button>
-                    </form>
-                </div>
-            </div>
-            <nav class="dash-tab" aria-label="Bagian analitik">
-                @foreach (AnalitikController::TAB as $kunci => $nama)
-                    <a href="{{ $ke(['tab' => $kunci, 'pivot' => null, 'wil' => null, 'kanal' => null]) }}" @if ($kunci === $tab) aria-current="page" @endif>{{ $nama }}</a>
-                @endforeach
-            </nav>
+            <h1>{{ AnalitikController::TAB[$tab] }}</h1>
+            @if ($etl)<p class="dash-segar-waktu">Data per {{ CarbonImmutable::parse($etl, 'UTC')->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y, H.i') }} WIB</p>@endif
         </div>
-    </div>
+        <div class="dash-segar">
+            @if (session('etl_pesan'))<em class="etl-pesan etl-{{ session('etl_jenis') }}" role="status">{{ session('etl_pesan') }}</em>@endif
+            <form method="POST" action="{{ route('analitik.perbarui') }}" id="form-segar">
+                @csrf
+                <button type="submit" class="tombol-segar">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                    <b>Perbarui data</b>
+                </button>
+            </form>
+        </div>
+    </header>
 
     @if (! $data)
         <div class="dash-isi" role="main">
             <div class="kartu">
-                <div class="kartu-kepala"><div><h2>Data warehouse belum diisi</h2><p>Buat tabelnya, lalu jalankan ETL dari terminal.</p></div></div>
+                <div class="kartu-kepala"><div><h2>Data warehouse masih kosong</h2><p>Jalankan dua perintah ini di terminal, lalu muat ulang halaman.</p></div></div>
                 <code>php artisan migrate --database=dw --path=database/migrations/dw</code><br>
                 <code>php artisan app:etl-dw</code>
             </div>
@@ -102,7 +93,7 @@
                 </label>
                 <label>Jenis
                     <select name="jenis">
-                        <option value="">Fitrah dan maal</option>
+                        <option value="">Fitrah & maal</option>
                         <option value="fitrah" @selected(($f['jenis'] ?? '') === 'fitrah')>Fitrah</option>
                         <option value="mal" @selected(($f['jenis'] ?? '') === 'mal')>Maal</option>
                     </select>
@@ -136,9 +127,11 @@
 
         <div class="dash-isi" role="main">
             @include('analitik.tab.'.$tab)
-            <p class="dash-kaki">Sumber: data warehouse zakat_dw. Fitrah dihitung dalam kg beras, maal dalam rupiah.</p>
+            <p class="dash-kaki">Data: zakat_dw · fitrah dalam kg beras, maal dalam rupiah</p>
         </div>
     @endif
+    </div>
+</div>
     <div id="tip" hidden></div>
 
     <script>
@@ -173,6 +166,10 @@
         });
     </script>
     <script>
+        // Baris tabel yang berupa tautan: seluruh baris bisa diklik.
+        document.querySelectorAll('tr.tautan').forEach((tr) => tr.addEventListener('click', (e) => {
+            if (!e.target.closest('a')) tr.querySelector('a')?.click();
+        }));
         document.getElementById('form-segar')?.addEventListener('submit', (e) => {
             const tombol = e.currentTarget.querySelector('button');
             tombol.disabled = true;
