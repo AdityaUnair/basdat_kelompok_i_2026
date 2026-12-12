@@ -47,6 +47,7 @@ Diperbarui 12 Desember 2026 (setelah peta 3D dipoles). Baca file ini dulu, lalu 
    - DW 2 Muzakki & pemerataan: `fakta_aliran_zakat` dan `fakta_pemerataan`.
    - DW 3 Pembayaran: `fakta_pembayaran`.
    - ETL dijalankan dengan `php artisan app:etl-dw` (full refresh). Kode: `app/Support/EtlDw.php`.
+   - **Panduan untuk tim dan ujian: `docs/DW_PANDUAN.md`** (skema bintang, alur ETL, indeks, 10 contoh query OLAP yang sudah diuji, naskah demo ±10 menit, dan tanya-jawab). Angkanya diambil dari ETL 12 Des 2026, jadi perlu diperbarui kalau data demo diulang.
 4. Dashboard `/analitik` (panitia + admin) bertab Ringkasan, Penyaluran, Pemerataan, Muzakki, dan Pembayaran, dengan sidebar kiri. Rancangan: `docs/superpowers/specs/2026-12-12-revisi-dashboard-analitik-design.md`.
    - Penyaluran menjawab "sudah sampai, berapa lama". Pemerataan menjawab "ke mana, adil atau tidak" (peta, kab/kota tertinggal, indeks, pivot, panti terbesar). Muzakki menjawab "siapa dan dari mana".
    - Filter Periode/Dari/Sampai/Jenis/Pulau/Provinsi/Kanal.
@@ -66,7 +67,6 @@ Diperbarui 12 Desember 2026 (setelah peta 3D dipoles). Baca file ini dulu, lalu 
 
 - Masukan Aril atas peta 3D yang sudah dipoles (bagian 8): ukuran tokoh, tebal keping, kecepatan kamera, dan sebagainya.
 - Push commit terbaru ke `fork/fitur-dw` supaya PR #3 ikut terupdate. Tunggu izin Aril.
-- `docs/DW_PANDUAN.md`: skema bintang, alur ETL, contoh query OLAP, dan naskah demo ujian.
 - Perbaikan dari hasil evaluasi tim atas PR #3 (belum ada komentar).
 
 ## 7. Catatan kecil yang ditunda
