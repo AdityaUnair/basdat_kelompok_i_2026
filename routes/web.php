@@ -77,6 +77,7 @@ Route::middleware('auth')->group(function () {
     // Analitik persebaran zakat (panitia dan admin)
     Route::prefix('analitik')->name('analitik.')->middleware('role:panitia,admin')->group(function () {
         Route::get('/', [AnalitikController::class, 'index'])->name('index');
+        Route::post('/perbarui', [AnalitikController::class, 'perbarui'])->name('perbarui');
         // Alamat lama peta: sekarang tab DW 2 di dashboard analitik.
         Route::get('/peta', fn () => redirect()->route('analitik.index', ['tab' => 'pemerataan']))->name('peta');
         Route::get('/peta/data', [PetaZakatController::class, 'data'])->name('peta.data');

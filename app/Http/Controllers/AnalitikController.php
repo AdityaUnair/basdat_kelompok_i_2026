@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Support\AnalitikDw;
+use App\Support\EtlDw;
 use App\Support\OlapDw;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 /**
@@ -55,5 +58,29 @@ class AnalitikController extends Controller
         }
 
         return view('analitik.index', compact('tab', 'q', 'f', 'data', 'pilihan', 'etl'));
+    }
+
+    /** Tombol "Perbarui data": jalankan ETL (full refresh) lalu kembali ke tampilan yang sama. */
+    public function perbarui(): RedirectResponse
+    {
+        $kembali = back(fallback: route('analitik.index'));
+        $kunci = Cache::lock('etl-dw', 300); // sama dengan perintah app:etl-dw
+        if (! $kunci->get()) {
+            return $kembali->with(['etl_jenis' => 'info', 'etl_pesan' => 'Pembaruan data sedang berjalan']);
+        }
+
+        try {
+            $mulai = microtime(true);
+            app(EtlDw::class)->jalankan();
+            $pesan = sprintf('Data diperbarui (%s dtk)', number_format(microtime(true) - $mulai, 1, ',', '.'));
+
+            return $kembali->with(['etl_jenis' => 'sukses', 'etl_pesan' => $pesan]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return $kembali->with(['etl_jenis' => 'gagal', 'etl_pesan' => 'Gagal memperbarui data. Coba lagi atau cek log.']);
+        } finally {
+            $kunci->release();
+        }
     }
 }

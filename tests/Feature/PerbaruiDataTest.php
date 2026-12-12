@@ -1,0 +1,79 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Support\EtlDw;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class PerbaruiDataTest extends TestCase
+{
+    use LazilyRefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Artisan::call('migrate', ['--database' => 'dw', '--path' => 'database/migrations/dw', '--force' => true]);
+    }
+
+    private function akun(string $role): User
+    {
+        return User::factory()->create(['role' => $role, 'is_active' => true]);
+    }
+
+    public function test_panitia_and_admin_can_refresh_and_return_to_same_url(): void
+    {
+        foreach (['panitia', 'admin'] as $role) {
+            $asal = route('analitik.index', ['tab' => 'pembayaran', 'jenis' => 'mal']);
+            $this->actingAs($this->akun($role))->from($asal)->post(route('analitik.perbarui'))
+                ->assertRedirect($asal)
+                ->assertSessionHas('etl_jenis', 'sukses');
+            $this->assertStringStartsWith('Data diperbarui (', session('etl_pesan'));
+        }
+
+        $this->assertSame(2, DB::connection('dw')->table('etl_log')->where('status', 'berhasil')->count());
+    }
+
+    public function test_muzakki_is_forbidden_and_guest_redirected(): void
+    {
+        $this->actingAs($this->akun('pemberi'))->post(route('analitik.perbarui'))->assertForbidden();
+        auth()->logout();
+        $this->post(route('analitik.perbarui'))->assertRedirect(route('login'));
+
+        $this->assertSame(0, DB::connection('dw')->table('etl_log')->count());
+    }
+
+    public function test_refresh_while_locked_shows_info(): void
+    {
+        $kunci = Cache::lock('etl-dw', 300);
+        $this->assertTrue($kunci->get());
+
+        $this->actingAs($this->akun('panitia'))->post(route('analitik.perbarui'))
+            ->assertSessionHas('etl_jenis', 'info')
+            ->assertSessionHas('etl_pesan', 'Pembaruan data sedang berjalan');
+
+        $this->assertSame(0, DB::connection('dw')->table('etl_log')->count());
+        $kunci->release();
+    }
+
+    public function test_failed_refresh_shows_error(): void
+    {
+        $this->app->bind(EtlDw::class, fn () => new class extends EtlDw
+        {
+            protected function dimensi(): void
+            {
+                throw new \RuntimeException('uji');
+            }
+        });
+
+        $this->actingAs($this->akun('panitia'))->post(route('analitik.perbarui'))
+            ->assertSessionHas('etl_jenis', 'gagal')
+            ->assertSessionHas('etl_pesan', 'Gagal memperbarui data. Coba lagi atau cek log.');
+
+        $this->assertSame('gagal', DB::connection('dw')->table('etl_log')->latest('id')->value('status'));
+    }
+}
