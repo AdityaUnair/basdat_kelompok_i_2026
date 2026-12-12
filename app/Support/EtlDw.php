@@ -275,8 +275,7 @@ class EtlDw
 
     /**
      * Pemerataan per kab/kota (yang punya panti aktif) × bulan × jenis zakat.
-     * Indeks = (penerimaan per mustahik kab/kota ÷ rata-rata provinsi) × 100, maksimum 100.
-     * Fitrah diukur dalam kg beras, maal dalam rupiah; keduanya tidak dicampur.
+     * Rumus indeks dan kategorinya ada di IndeksPemerataan.
      */
     private function pemerataan(array $penyaluran): void
     {
@@ -310,16 +309,14 @@ class EtlDw
         foreach ($bulanList as $bulan) {
             foreach ($this->jenis as $kodeJenis => $jenisKey) {
                 $ukuran = $kodeJenis === 'fitrah' ? 2 : 0; // fitrah: kg, maal: Rp
-                $provinsi = [];
+                $perProvinsi = [];
                 foreach ($kab as $lokasi => $k) {
-                    $provinsi[$k['provinsi']][0] = ($provinsi[$k['provinsi']][0] ?? 0) + ($isi[$lokasi][$bulan][$jenisKey][$ukuran] ?? 0);
-                    $provinsi[$k['provinsi']][1] = ($provinsi[$k['provinsi']][1] ?? 0) + $k['mustahik'];
+                    $perProvinsi[$k['provinsi']][] = [$isi[$lokasi][$bulan][$jenisKey][$ukuran] ?? 0, $k['mustahik']];
                 }
+                $rata = array_map(IndeksPemerataan::rataProvinsi(...), $perProvinsi);
                 foreach ($kab as $lokasi => $k) {
                     $sel = $isi[$lokasi][$bulan][$jenisKey] ?? [0.0, 0.0, 0.0, 0.0];
-                    $perMustahik = $k['mustahik'] > 0 ? $sel[$ukuran] / $k['mustahik'] : 0;
-                    $rata = $provinsi[$k['provinsi']][1] > 0 ? $provinsi[$k['provinsi']][0] / $provinsi[$k['provinsi']][1] : 0;
-                    $indeks = $sel[$ukuran] > 0 ? (int) min(100, max(1, round($rata > 0 ? $perMustahik / $rata * 100 : 100))) : 0;
+                    $indeks = IndeksPemerataan::hitung($sel[$ukuran], $k['mustahik'], $rata[$k['provinsi']]);
                     $baris[] = [
                         'lokasi_key' => $lokasi, 'waktu_key' => $bulan, 'jenis_zakat_key' => $jenisKey,
                         'jumlah_panti' => $k['panti'], 'mustahik_layak' => $k['mustahik'],
@@ -327,23 +324,11 @@ class EtlDw
                         'beras_diterima_kg' => round($sel[2], 2), 'beras_tersalur_kg' => round($sel[3], 2),
                         'rp_per_mustahik' => $k['mustahik'] > 0 ? round($sel[0] / $k['mustahik'], 2) : 0,
                         'kg_per_mustahik' => $k['mustahik'] > 0 ? round($sel[2] / $k['mustahik'], 3) : 0,
-                        'indeks_pemerataan' => $indeks, 'kategori' => self::kategori($indeks),
+                        'indeks_pemerataan' => $indeks, 'kategori' => IndeksPemerataan::kategori($indeks),
                     ];
                 }
             }
         }
         $this->sisip('fakta_pemerataan', $baris);
-    }
-
-    /** Kategori warna peta dan grafik. */
-    public static function kategori(int $indeks): string
-    {
-        return match (true) {
-            $indeks >= 75 => 'sangat_terjangkau',
-            $indeks >= 50 => 'cukup',
-            $indeks >= 25 => 'kurang',
-            $indeks >= 1 => 'sangat_kurang',
-            default => 'belum_tersentuh',
-        };
     }
 }

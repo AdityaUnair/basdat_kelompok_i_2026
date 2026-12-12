@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\IndeksPemerataan;
 use App\Support\OlapDw;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -75,11 +76,12 @@ class PetaZakatController extends Controller
                 'wilayah_berpanti' => $wilayah->where('panti', '>', 0)->count(),
                 'wilayah_menerima' => $wilayah->filter(fn ($w) => $w['transaksi'] > 0)->count(),
             ];
-            foreach ($wilayah as $namaWilayah => $w) {
-                foreach (['uang', 'beras'] as $dasar) {
-                    [$indeks, $kategori] = $this->pemerataan($w, $jumlah, $dasar);
+            foreach (['uang', 'beras'] as $dasar) {
+                $rata = IndeksPemerataan::rataProvinsi($wilayah->map(fn ($w) => [$w[$dasar], $w['mustahik']]));
+                foreach ($wilayah as $namaWilayah => $w) {
+                    $indeks = IndeksPemerataan::hitung($w[$dasar], $w['mustahik'], $rata);
                     $kabkota[$nama][$namaWilayah]['indeks_'.$dasar] = $indeks;
-                    $kabkota[$nama][$namaWilayah]['kategori_'.$dasar] = $kategori;
+                    $kabkota[$nama][$namaWilayah]['kategori_'.$dasar] = $this->kategoriPeta($indeks, $w['panti']);
                 }
             }
         }
@@ -87,25 +89,15 @@ class PetaZakatController extends Controller
         return response()->json(['provinsi' => $provinsi, 'kabkota' => (object) $kabkota]);
     }
 
-    /**
-     * Indeks pemerataan: penerimaan per mustahik wilayah dibanding rata-rata provinsinya (maksimum 100).
-     *
-     * @return array{0: int, 1: string}
-     */
-    private function pemerataan(array $wilayah, array $provinsi, string $dasar): array
+    /** Kategori dari IndeksPemerataan, dengan nama kunci warna di resources/js/peta/data.js. */
+    private function kategoriPeta(int $indeks, int $panti): string
     {
-        if ($wilayah[$dasar] <= 0) {
-            return [0, $wilayah['panti'] > 0 ? 'belum' : 'tanpa_panti'];
+        if ($indeks === 0) {
+            return $panti > 0 ? 'belum' : 'tanpa_panti';
         }
-        $rata = $provinsi[$dasar] / max(1, $provinsi['mustahik']);
-        $indeks = (int) min(100, max(1, round($wilayah[$dasar] / max(1, $wilayah['mustahik']) / $rata * 100)));
-        $kategori = match (true) {
-            $indeks >= 75 => 'sangat',
-            $indeks >= 50 => 'cukup',
-            $indeks >= 25 => 'kurang',
-            default => 'sangat_kurang',
-        };
 
-        return [$indeks, $kategori];
+        $kategori = IndeksPemerataan::kategori($indeks); // cukup, kurang, sangat_kurang dipakai apa adanya
+
+        return $kategori === 'sangat_terjangkau' ? 'sangat' : $kategori;
     }
 }

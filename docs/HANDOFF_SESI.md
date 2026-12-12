@@ -59,6 +59,7 @@ Diperbarui 12 Desember 2026 (setelah peta 3D dipoles). Baca file ini dulu, lalu 
    - Uji coba: sudah dites di browser. ETL nyata selesai dalam ±15 detik, dan filter tetap setelah halaman kembali.
 
 6. **Indeks pemerataan** dibaca dari `fakta_pemerataan` (`OlapDw::pemerataan()`), data muzakki dari `fakta_aliran_zakat` (`OlapDw::muzakki()`, `OlapDw::aliran()`). Penjelasan indeks: `docs/superpowers/specs/2026-12-12-tab-muzakki-pemerataan-design.md`.
+   - Rumus indeks dan kategorinya sekarang hanya ada di `app/Support/IndeksPemerataan.php`, dipakai ETL, OLAP, dan `PetaZakatController` (test: `tests/Unit/IndeksPemerataanTest.php`). Aturannya: kab/kota tanpa mustahik layak berindeks 0 dan tidak ikut rata-rata provinsi. Di data sekarang kasus ini tidak ada, jadi angka dashboard tidak berubah. Peta memakai nama kunci warna sendiri (`sangat`, `belum`, `tanpa_panti`), yang dipetakan di `kategoriPeta()`.
 7. **Revisi dashboard 12 Des 2026** (commit `e10d754`): tab dipecah, sidebar, kartu tanpa garis tepi dengan ikon KPI, palet indeks kalem (`#325c1c`, `#7aa64f`, `#e8c873`, `#a5662e`, `#e4dfcf`), teks ditulis ulang, "Portal Zakat" jadi tautan, dan hover baris tabel hanya untuk baris tautan.
 
 ## 6. Belum selesai
@@ -67,7 +68,6 @@ Diperbarui 12 Desember 2026 (setelah peta 3D dipoles). Baca file ini dulu, lalu 
 - Push commit terbaru ke `fork/fitur-dw` supaya PR #3 ikut terupdate. Tunggu izin Aril.
 - `docs/DW_PANDUAN.md`: skema bintang, alur ETL, contoh query OLAP, dan naskah demo ujian.
 - Perbaikan dari hasil evaluasi tim atas PR #3 (belum ada komentar).
-- Rumus indeks pemerataan ditulis di tiga tempat (`EtlDw::pemerataan`, `OlapDw::pemerataan`, `PetaZakatController::pemerataan`) dan sebaiknya disatukan.
 
 ## 7. Catatan kecil yang ditunda
 

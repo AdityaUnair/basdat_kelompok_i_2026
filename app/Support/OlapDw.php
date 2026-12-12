@@ -293,7 +293,7 @@ class OlapDw
 
     /**
      * DW 2 Pemerataan: indeks per kab/kota berpanti untuk seluruh rentang filter, dari fakta_pemerataan (butir bulan).
-     * Indeks = penerimaan per mustahik ÷ rata-rata provinsinya × 100 (maks 100), sama dengan ETL. Fitrah dalam kg, maal dalam rupiah.
+     * Rumus indeks dan kategorinya ada di IndeksPemerataan (sama dengan ETL dan peta). Fitrah dalam kg, maal dalam rupiah.
      *
      * @return array<string, array<string, mixed>|null> 'fitrah' / 'maal'; null bila jenis itu tidak dipilih di filter
      */
@@ -316,20 +316,21 @@ class OlapDw
                 continue;
             }
             $kab = collect($baris[$jenis[$kode] ?? 0] ?? [])->filter(fn ($r) => $r->panti > 0 && $r->mustahik > 0)->values();
-            $provinsi = $kab->groupBy('provinsi')->map(fn ($g) => $g->sum($ukuran) / max(1, $g->sum('mustahik')));
+            $provinsi = $kab->groupBy('provinsi')->map(fn ($g) => IndeksPemerataan::rataProvinsi(
+                $g->map(fn ($r) => [(float) $r->{$ukuran}, (int) $r->mustahik])
+            ));
             $kab = $kab->map(function ($r) use ($provinsi, $ukuran) {
-                $per = $r->{$ukuran} / $r->mustahik;
-                $rata = $provinsi[$r->provinsi];
-                $indeks = $r->{$ukuran} > 0 ? (int) min(100, max(1, round($rata > 0 ? $per / $rata * 100 : 100))) : 0;
+                $indeks = IndeksPemerataan::hitung((float) $r->{$ukuran}, (int) $r->mustahik, $provinsi[$r->provinsi]);
 
                 return ['provinsi' => $r->provinsi, 'kab_kota' => $r->kab_kota, 'panti' => (int) $r->panti, 'mustahik' => (int) $r->mustahik,
-                    'diterima' => (float) $r->{$ukuran}, 'per_mustahik' => $per, 'indeks' => $indeks, 'kategori' => EtlDw::kategori($indeks)];
+                    'diterima' => (float) $r->{$ukuran}, 'per_mustahik' => $r->{$ukuran} / $r->mustahik, 'indeks' => $indeks,
+                    'kategori' => IndeksPemerataan::kategori($indeks)];
             });
             $hasil[$nama] = [
                 'berpanti' => $kab->count(),
                 'merata' => $kab->where('indeks', '>=', 50)->count(),
                 'rata_indeks' => (int) round($kab->avg('indeks') ?? 0),
-                'kategori' => collect(['sangat_terjangkau', 'cukup', 'kurang', 'sangat_kurang', 'belum_tersentuh'])
+                'kategori' => collect(array_keys(IndeksPemerataan::KATEGORI))
                     ->mapWithKeys(fn ($k) => [$k => $kab->where('kategori', $k)->count()])->all(),
                 'tertinggal' => $kab->sortBy([['indeks', 'asc'], ['mustahik', 'desc']])->take(8)->values()->all(),
             ];
