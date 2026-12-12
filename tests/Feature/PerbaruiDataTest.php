@@ -90,4 +90,15 @@ class PerbaruiDataTest extends TestCase
             ->assertSee('Data diperbarui (2,1 dtk)')
             ->assertSee('etl-sukses', false);
     }
+
+    public function test_refresh_raises_php_time_limit_to_lock_ttl(): void
+    {
+        $semula = ini_get('max_execution_time');
+        set_time_limit(30);
+
+        $this->actingAs($this->akun('panitia'))->post(route('analitik.perbarui'))->assertSessionHas('etl_jenis', 'sukses');
+
+        $this->assertSame('300', ini_get('max_execution_time'));
+        set_time_limit((int) $semula);
+    }
 }

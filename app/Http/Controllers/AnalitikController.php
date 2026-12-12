@@ -63,6 +63,8 @@ class AnalitikController extends Controller
     /** Tombol "Perbarui data": jalankan ETL (full refresh) lalu kembali ke tampilan yang sama. */
     public function perbarui(): RedirectResponse
     {
+        // ETL bisa > 30 dtk: batas waktu PHP disamakan dengan umur kunci, supaya request tidak mati di tengah lalu kunci tertahan.
+        @set_time_limit(300);
         $kembali = back(fallback: route('analitik.index'));
         $kunci = Cache::lock('etl-dw', 300); // sama dengan perintah app:etl-dw
         if (! $kunci->get()) {
