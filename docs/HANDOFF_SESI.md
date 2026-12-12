@@ -26,7 +26,7 @@ Diperbarui 12 Desember 2026. Baca file ini dulu, lalu cek git status dan databas
 
 - `origin/main` = `5209507` (merge PR #2).
 - Branch aktif `fitur-dw`: 21 commit di atas `origin/main`.
-- `fork/fitur-dw` masih di `97b3b45`. **10 commit terbaru belum di-push** (tombol Perbarui data, rombakan tab pemerataan, revisi dashboard, dokumen), jadi belum masuk PR #3. Aril minta jangan push dulu.
+- `fork/fitur-dw` masih di `97b3b45`. **11 commit terbaru belum di-push** (tombol Perbarui data, rombakan tab pemerataan, revisi dashboard, peta 3D, dokumen), jadi belum masuk PR #3. Aril minta jangan push dulu.
 - PR #3 (`fitur-dw` → `Noyelz/main`) masih open, belum di-merge, tanpa konflik, dan belum ada komentar atau review dari tim.
 - Branch lama (`cadangan-main-lama`, `cadangan-sebelum-bersih`, `fase7-peta-3d`, `perbaikan-maal`, `fase4-data-demo`, `fitur-peta`) jangan di-push. Boleh dihapus kalau Aril setuju.
 
@@ -81,32 +81,17 @@ Diperbarui 12 Desember 2026. Baca file ini dulu, lalu cek git status dan databas
 - Sesi di perangkat lain tidak keluar setelah reset kata sandi.
 - Seeder operasional dan migration metode pembayaran tidak atomik.
 
-## 8. Peta 3D yang bagus (prioritas berikutnya)
+## 8. Peta 3D (selesai 12 Desember 2026, belum di-push)
 
-**Kenapa:** di commit `e10d754` peta 3D diganti peta SVG datar. Aril menilai hasilnya "sangat jelek" dan minta peta 3D lagi, asal benar-benar bagus dan tidak terlihat seperti AI slop.
+**Riwayat:** di `e10d754` peta 3D diganti SVG datar, dan Aril menilainya jelek. Tiga gaya alternatif (prisma ekstrusi, keramik, kolom) juga ditolak. Aril memilih diorama lama dari `f134720` (keping provinsi + tokoh baju adat), lalu minta dipoles. Jangan ganti gayanya tanpa mockup.
 
-**Keadaan sekarang:**
-- `resources/js/peta/main.js` berisi peta choropleth SVG 2D dengan tiga mode: Indonesia per provinsi (tab Pemerataan), kab/kota satu provinsi, dan satu kab/kota yang disorot.
-- Panel peringkat `#panel`, legenda bertingkat, dan tooltip kartu putih ada di `public/css/dashboard.css` (bagian "Peta choropleth").
-- Paket `three` sudah dicopot dari `package.json`. Pasang lagi dengan `npm install three`.
-- Versi 3D lama (diorama Three.js dan tokoh baju adat) ada di commit `f134720`: `resources/js/peta/main.js` dan `resources/js/peta/tokoh.js`. Lihat dengan `git show f134720:resources/js/peta/main.js`.
-- Data peta: `GET /analitik/peta/data` (`PetaZakatController`), GeoJSON di `public/geo/provinsi.json` dan `public/geo/kabkota/{slug}.json`.
-
-**Yang membuat versi 3D lama terasa AI slop (dari pengamatan, perlu dikonfirmasi ke Aril):**
-- tokoh berdesakan di setiap provinsi;
-- warna kuning/oranye menyala;
-- latar gradasi biru;
-- label dengan "Artinya: …".
-
-**Yang perlu dibahas dulu dengan Aril (brainstorming, satu per satu):**
-- Tokoh baju adat dipertahankan, dikurangi, atau dibuang.
-- Gaya 3D yang diinginkan: peta ekstrusi (tinggi provinsi = nilai zakat), diorama low-poly, atau gaya lain.
-- Minta screenshot atau tautan referensi yang Aril suka.
-
-**Batasan:**
-- Palet web: hijau `#325c1c`, emas `#d9a520`, krem `#f6f4ec`, tanpa kuning/oranye menyala.
-- Tetap ringan di laptop low-spec: `setPixelRatio` maksimal 1,5, render hanya saat ada perubahan, dan cadangan 2D bila WebGL tidak ada.
-- Panel peringkat, legenda, dan tooltip versi sekarang boleh dipertahankan.
-- Halaman provinsi dan kab/kota ikut memakai peta yang sama.
-
-**Setelah selesai:** `npm run build`, `artisan test`, cek tab Pemerataan dan halaman provinsi/kab-kota di preview, lalu commit tanpa trailer Claude. Jangan push.
+**Yang dibuat:**
+- `resources/js/peta/main.js`: data, warna, tooltip, panel, legenda, dan klik. Memuat `peta3d.js` bila ada WebGL, kalau tidak `peta2d.js` (SVG lama).
+- `resources/js/peta/peta3d.js`: diorama Three.js. Ada keping bertepi membulat, bayangan lembut, laut bertitik ala atlas, dan garis khatulistiwa. Render hanya saat ada perubahan, pixel ratio maksimal 1,5.
+- `resources/js/peta/tokoh.js`: tokoh baju adat di semua provinsi, digambar ulang bergaya stiker bertepi putih, aksen emas kalem tanpa kuning/oranye menyala. Daftar baju tetap perlu dicek tim (`docs/TOKOH_BAJU_ADAT.md`).
+- Alur makin spesifik:
+  - Indonesia: hover mengangkat provinsi, dan baris peringkat di panel juga mengangkat provinsinya. Klik membuat kamera terbang ke provinsi lalu membuka halaman provinsi.
+  - Provinsi: kamera turun dari Indonesia sementara kab/kota terangkat. Tokoh dan tiang gudang emas ada di ibu kota. Klik kab/kota hijau membuka halaman kab/kota.
+  - Kab/kota: wilayah itu naik paling tinggi dengan dinding emas, dan tokohnya berdiri di sana.
+- Tombol "Tampilan awal" muncul setelah peta diputar atau diperbesar. Paket `three` dipasang lagi (devDependency).
+- 137 test lulus.

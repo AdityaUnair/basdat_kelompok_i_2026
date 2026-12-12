@@ -149,10 +149,18 @@ a.kol:hover i { filter:brightness(1.18); }
 .angka-besar strong { font-size:28px; font-weight:800; letter-spacing:-.02em; font-variant-numeric:tabular-nums; line-height:1; }
 .angka-besar span { font-size:12.5px; color:var(--redup); }
 
-/* Peta choropleth (2D) */
+/* Peta sebaran: diorama 3D (canvas) dengan cadangan SVG 2D */
 .peta-tata { display:grid; grid-template-columns:minmax(0,1fr) 260px; gap:22px; }
-.dash #panggung { position:relative; height:min(56vh,500px); min-height:320px; transition:opacity .2s; }
+.dash #panggung { position:relative; height:min(60vh,540px); min-height:340px; border-radius:14px; overflow:hidden; transition:opacity .2s;
+  background:radial-gradient(115% 95% at 50% 42%, #fbfaf5 0%, #f3f1e6 62%, #e9e6d7 100%); }
+.dash #panggung canvas { display:block; width:100%; height:100%; touch-action:none; cursor:grab; }
+.dash #panggung canvas:active { cursor:grabbing; }
 .dash #panggung svg { display:block; width:100%; height:100%; }
+.dash #panggung .peta-awal { position:absolute; top:12px; right:12px; height:30px; padding:0 12px; border:1px solid var(--garis); border-radius:999px; background:rgba(255,255,255,.92); color:var(--teks); font:600 12px 'Plus Jakarta Sans',sans-serif; cursor:pointer; transition:background .15s, transform .15s; }
+.dash #panggung .peta-awal:hover { background:#fff; transform:translateY(-1px); }
+.dash #panggung .peta-awal:focus-visible { outline:2px solid var(--hijau); outline-offset:2px; }
+.dash #panel li[data-nama] { cursor:pointer; }
+.dash #tip .baju { color:#8a6a14; font-size:11.5px; margin:-1px 0 4px; }
 .dash #panggung.pergi { opacity:0; }
 .dash #panggung g[data-nama] path { stroke:#fff; stroke-width:.7; vector-effect:non-scaling-stroke; stroke-linejoin:round; transition:opacity .15s; }
 .dash #panggung g.bisa { cursor:pointer; }

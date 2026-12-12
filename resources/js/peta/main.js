@@ -1,6 +1,8 @@
-// Peta choropleth 2D (SVG) untuk dashboard analitik.
+// Peta sebaran zakat untuk dashboard analitik: diorama 3D (Three.js) dengan cadangan SVG 2D bila WebGL tidak ada.
 // Tiga mode: Indonesia per provinsi (tab Pemerataan), kab/kota satu provinsi, dan satu kab/kota yang disorot.
+// Berkas ini mengurus data, warna, tooltip, panel, legenda, dan klik; gambarnya di peta3d.js / peta2d.js.
 import { KOSONG, MENERIMA, SKALA_NASIONAL, aman, angka, berat, persen, rupiah, warnaNasional } from './data.js';
+import { BAJU } from './tokoh.js';
 
 const akar = document.getElementById('peta-zakat');
 const $ = (id) => document.getElementById(id);
@@ -17,9 +19,10 @@ const modeProvinsi = akar.dataset.provinsi || null; // halaman provinsi / kab-ko
 const modeKab = akar.dataset.kab || null; // halaman kab/kota: hanya wilayah ini yang disorot
 const statusKab = JSON.parse(akar.dataset.status || '{}');
 const menerima = (nama) => statusKab[nama] === 'menerima';
+const REDUP = '#f0eee6'; // provinsi lain di halaman provinsi / kab-kota
 
-let geo = [];
 let data = { provinsi: {}, kabkota: {} };
+let peta = null; // tampilan 3D atau 2D
 
 const dasar = () => $('f-warna')?.value || 'uang'; // 'uang' | 'beras'
 const format = () => (dasar() === 'uang' ? rupiah : berat);
@@ -27,64 +30,27 @@ const nilaiProvinsi = (nama) => data.provinsi[nama]?.[dasar()] || 0;
 const terbesar = () => Math.max(0, ...Object.keys(data.provinsi).map(nilaiProvinsi));
 const kab = (nama) => data.kabkota[modeProvinsi]?.[nama] || { panti: 0, mustahik: 0, uang: 0, uang_tersalur: 0, beras: 0, beras_tersalur: 0 };
 
-/* ---------- Gambar ---------- */
-function gambar() {
-    // Di halaman kab/kota peta diperbesar ke wilayah itu; tetangganya tetap terlihat di tepi.
-    const fokus = (modeKab && geo.filter((g) => g.nama === modeKab)) || [];
-    const titik = (fokus.length ? fokus : geo).flatMap((g) => g.poligon.flat());
-    const xs = titik.map((t) => t[0]);
-    const ys = titik.map((t) => -t[1]);
-    const [x0, y0] = [Math.min(...xs), Math.min(...ys)];
-    const [l, t] = [Math.max(...xs) - x0, Math.max(...ys) - y0];
-    const tepi = fokus.length ? Math.max(l, t) * 0.9 : Math.max(l, t) * 0.01;
-    const jalur = (poligon) => poligon.map((c) => `M${c.map(([a, b]) => `${a.toFixed(3)},${(-b).toFixed(3)}`).join('L')}Z`).join('');
-    panggung.innerHTML = `<svg viewBox="${x0 - tepi} ${y0 - tepi} ${l + tepi * 2} ${t + tepi * 2}" preserveAspectRatio="xMidYMid meet">${geo
-        .map((g) => `<g data-nama="${aman(g.nama)}"><path d="${jalur(g.poligon)}"/></g>`)
-        .join('')}</svg>`;
-
-    panggung.querySelectorAll('g[data-nama]').forEach((g) => {
-        const nama = g.dataset.nama;
-        g.addEventListener('mouseenter', () => {
-            g.parentNode.appendChild(g); // batas yang disorot tidak tertutup tetangga
-            g.classList.add('sorot');
-        });
-        g.addEventListener('mousemove', (e) => tampilTip(e, isiTip(nama)));
-        g.addEventListener('mouseleave', () => {
-            g.classList.remove('sorot');
-            tip.hidden = true;
-        });
-        g.addEventListener('click', () => klik(nama));
-    });
+/* ---------- Keadaan tiap wilayah (dipakai tampilan 3D dan 2D) ---------- */
+// Wilayah utama: provinsi (mode Indonesia) atau kab/kota (mode provinsi).
+function keadaan(nama) {
+    if (!modeProvinsi) return { warna: warnaNasional(nilaiProvinsi(nama), terbesar()), bisa: true, redup: false };
+    if (modeKab) {
+        const fokus = nama === modeKab;
+        return { warna: fokus ? (menerima(nama) ? MENERIMA : '#a3a08f') : KOSONG, bisa: false, redup: !fokus, fokus };
+    }
+    return { warna: menerima(nama) ? MENERIMA : KOSONG, bisa: menerima(nama), redup: false };
 }
-
-function warnai() {
-    const maks = terbesar();
-    panggung.querySelectorAll('g[data-nama]').forEach((g) => {
-        const nama = g.dataset.nama;
-        let warna;
-        let bisa = false;
-        if (!modeProvinsi) {
-            warna = warnaNasional(nilaiProvinsi(nama), maks);
-            bisa = true;
-        } else if (modeKab) {
-            warna = nama === modeKab ? (menerima(nama) ? MENERIMA : '#a3a08f') : KOSONG;
-            g.classList.toggle('redup', nama !== modeKab);
-        } else {
-            warna = menerima(nama) ? MENERIMA : KOSONG;
-            bisa = menerima(nama);
-        }
-        g.querySelector('path').setAttribute('fill', warna);
-        g.classList.toggle('bisa', bisa);
-    });
-}
+// Provinsi sebagai latar di halaman provinsi / kab-kota (diredupkan, tidak bisa diklik).
+const keadaanLatar = () => ({ warna: REDUP, bisa: false, redup: true });
 
 /* ---------- Tooltip, panel, legenda ---------- */
 function isiTip(nama) {
     if (!modeProvinsi) {
         const d = data.provinsi[nama];
-        if (!d) return `<b>${aman(nama)}</b>`;
+        const baju = BAJU[nama] ? `<small class="baju">${aman(BAJU[nama][0])}</small>` : '';
+        if (!d) return `<b>${aman(nama)}</b>${baju}`;
         const [nilai, tersalur] = [d[dasar()], d[`${dasar()}_tersalur`]];
-        return `<b>${aman(nama)}</b>`
+        return `<b>${aman(nama)}</b>${baju}`
             + (nilai > 0
                 ? `<span class="nilai">${format()(nilai)}</span><small>${persen(tersalur, nilai)}% sudah sampai di panti</small>`
                 : `<small>Belum menerima ${dasar() === 'uang' ? 'uang' : 'beras'} zakat</small>`)
@@ -119,9 +85,15 @@ function tulisPanel() {
 
     panel.innerHTML = urut.length
         ? `<p class="angka-panel">${format()(total)}</p><p class="redup">${jenis} diterima ${urut.length} provinsi</p>`
-            + `<h3>Paling banyak menerima</h3><ol>${urut.slice(0, 6).map(([n, v]) => `<li><span>${aman(n)}</span><b>${format()(v[k])}</b><i style="--w:${((v[k] / puncak) * 100).toFixed(1)}%"></i></li>`).join('')}</ol>`
+            + `<h3>Paling banyak menerima</h3><ol>${urut.slice(0, 6).map(([n, v]) => `<li data-nama="${aman(n)}"><span>${aman(n)}</span><b>${format()(v[k])}</b><i style="--w:${((v[k] / puncak) * 100).toFixed(1)}%"></i></li>`).join('')}</ol>`
             + `<h3>Belum menerima</h3><p class="kecil-daftar">${kosong.length ? `${kosong.length} provinsi: ${kosong.slice(0, 6).map(aman).join(', ')}${kosong.length > 6 ? ', dan lainnya' : ''}` : 'Semua provinsi sudah menerima.'}</p>`
         : `<p class="redup">Belum ada ${jenis} untuk filter ini.</p>`;
+    // Arahkan kursor ke baris peringkat: provinsinya ikut terangkat di peta.
+    panel.querySelectorAll('li[data-nama]').forEach((li) => {
+        li.addEventListener('mouseenter', () => peta?.sorot?.(li.dataset.nama));
+        li.addEventListener('mouseleave', () => peta?.sorot?.(null));
+        li.addEventListener('click', () => klik(li.dataset.nama));
+    });
 }
 
 function tulisLegenda() {
@@ -136,33 +108,56 @@ function tulisLegenda() {
     $('legenda').innerHTML = html;
 }
 
-/* ---------- Klik ---------- */
-function pergiKe(alamat) {
+/* ---------- Klik: makin spesifik (Indonesia → provinsi → kab/kota) ---------- */
+async function pergiKe(alamat, nama) {
+    tip.hidden = true;
+    await peta?.pergi?.(nama); // kamera terbang ke wilayah yang diklik
     panggung.classList.add('pergi');
-    setTimeout(() => { location.href = alamat; }, 150);
+    setTimeout(() => { location.href = alamat; }, 160);
 }
 function klik(nama) {
-    if (!modeProvinsi && akar.dataset.halaman) pergiKe(`${akar.dataset.halaman}/${slug(nama)}`);
-    else if (modeProvinsi && !modeKab && menerima(nama)) pergiKe(`${location.pathname.replace(/\/$/, '')}/${slug(nama)}`);
+    if (!modeProvinsi && akar.dataset.halaman) pergiKe(`${akar.dataset.halaman}/${slug(nama)}`, nama);
+    else if (modeProvinsi && !modeKab && menerima(nama)) pergiKe(`${location.pathname.replace(/\/$/, '')}/${slug(nama)}`, nama);
 }
 
 /* ---------- Muat ---------- */
-async function muat() {
-    const tetap = JSON.parse(akar.dataset.filter || '{}');
-    const q = new URLSearchParams();
-    for (const nama of ['jenis', 'dari', 'sampai', 'ramadan']) if (tetap[nama]) q.set(nama, tetap[nama]);
-    data = await ambil(`${akar.dataset.url}?${q}`);
-    warnai();
-    tulisPanel();
-    tulisLegenda();
+function adaWebGL() {
+    try {
+        const c = document.createElement('canvas');
+        return Boolean(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+    } catch {
+        return false;
+    }
 }
 
 (async () => {
     try {
-        geo = await ambil(modeProvinsi ? `${akar.dataset.geo}/kabkota/${slug(modeProvinsi)}.json` : `${akar.dataset.geo}/provinsi.json`);
-        gambar();
-        await muat();
-        $('f-warna')?.addEventListener('change', () => { warnai(); tulisPanel(); });
+        const tetap = JSON.parse(akar.dataset.filter || '{}');
+        const q = new URLSearchParams();
+        for (const nama of ['jenis', 'dari', 'sampai', 'ramadan']) if (tetap[nama]) q.set(nama, tetap[nama]);
+        const [geoProvinsi, geoKab, isi] = await Promise.all([
+            ambil(`${akar.dataset.geo}/provinsi.json`),
+            modeProvinsi ? ambil(`${akar.dataset.geo}/kabkota/${slug(modeProvinsi)}.json`) : [],
+            ambil(`${akar.dataset.url}?${q}`),
+        ]);
+        data = isi;
+        const opsi = {
+            geoProvinsi, geoKab, modeProvinsi, modeKab,
+            ibuKota: modeProvinsi ? data.provinsi[modeProvinsi]?.ibu_kota : null,
+            keadaan, keadaanLatar,
+            tip: (e, nama) => tampilTip(e, nama ? isiTip(nama) : ''),
+            klik,
+        };
+        if (adaWebGL()) {
+            const { buatPeta3D } = await import('./peta3d.js');
+            peta = buatPeta3D(panggung, opsi);
+        } else {
+            const { buatPeta2D } = await import('./peta2d.js');
+            peta = buatPeta2D(panggung, opsi);
+        }
+        tulisPanel();
+        tulisLegenda();
+        $('f-warna')?.addEventListener('change', () => { peta.warnai(); tulisPanel(); });
     } catch (e) {
         panggung.innerHTML = `<p class="kosong">Peta tidak bisa dimuat (${aman(e.message)}). Coba muat ulang halaman.</p>`;
     }
