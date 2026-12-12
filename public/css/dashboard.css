@@ -166,6 +166,8 @@ a.kol:hover i { filter:brightness(1.18); }
 .dash #panggung g.bisa { cursor:pointer; }
 .dash #panggung g.sorot path { stroke:var(--teks); stroke-width:1.8; }
 .dash #panggung g.redup path { opacity:.7; }
+.dash #panggung svg.mode-provinsi g[data-nama] path { stroke:#b9b29c; stroke-width:.9; } /* pulau kecil tetap terlihat di latar pucat */
+.dash #panggung svg.mode-provinsi g.sorot[data-nama] path { stroke:var(--teks); stroke-width:1.8; }
 .dash #panel { border-left:1px solid var(--garis); padding-left:22px; font-size:13px; }
 .dash #panel h3 { margin:0 0 10px; font-size:11.5px; font-weight:700; letter-spacing:.03em; text-transform:uppercase; color:var(--samar); }
 .dash #panel h3 + .redup { margin-top:-4px; }

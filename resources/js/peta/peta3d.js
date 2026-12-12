@@ -21,6 +21,18 @@ const RASIO_TOKOH = 68 / 108; // lebar/tinggi gambar tokoh
 const pelan = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mulus = (p) => 1 - (1 - p) ** 3;
 
+// Gugus utama provinsi: kab/kota yang tidak terpencil. Pulau yang jauh (Natuna, Sula-Taliabu, Talaud) tetap
+// digambar, tetapi kamera, tebal keping, dan besar tokoh mengikuti gugus utama agar provinsi tidak tampil kecil.
+const tengah = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
+function gugusUtama(geoKab) {
+    if (geoKab.length < 3) return geoKab;
+    const cx = tengah(geoKab.map((k) => k.pusat[0]));
+    const cy = tengah(geoKab.map((k) => k.pusat[1]));
+    const jarak = geoKab.map((k) => Math.hypot(k.pusat[0] - cx, k.pusat[1] - cy));
+    const batasJauh = Math.max(tengah(jarak) * 4, 1.5); // derajat
+    return geoKab.filter((_, i) => jarak[i] <= batasJauh);
+}
+
 /* ---------- Bahan ---------- */
 function teksturLaut() {
     // Titik-titik hijau samar yang memudar ke tepi, seperti laut di atlas cetak.
@@ -193,8 +205,9 @@ export function buatPeta3D(panggung, { geoProvinsi, geoKab, modeProvinsi, modeKa
     // Ukuran provinsi yang dibuka menentukan tebal keping dan besar tokoh di halaman provinsi / kab-kota.
     let ukuranProvinsi = 0;
     let tebalKab = 0;
+    const utama = new Set(modeProvinsi ? gugusUtama(geoKab).map((k) => k.nama) : []);
     if (modeProvinsi) {
-        const b = batas(geoKab.flatMap((k) => k.poligon));
+        const b = batas(geoKab.filter((k) => utama.has(k.nama)).flatMap((k) => k.poligon));
         ukuranProvinsi = Math.max(b.lebar, b.tinggi);
         tebalKab = THREE.MathUtils.clamp(ukuranProvinsi / 16, 0.05, 0.42);
         ukuranTokoh = THREE.MathUtils.clamp(ukuranProvinsi / 5, 0.25, 1.9);
@@ -351,7 +364,10 @@ export function buatPeta3D(panggung, { geoProvinsi, geoKab, modeProvinsi, modeKa
             const s = k.getSize(new THREE.Vector3());
             return k.expandByVector(new THREE.Vector3(s.x * 0.9 + 0.15, 0, s.z * 0.9 + 0.15)); // tetangga ikut terlihat di tepi
         }
-        return kotakDari(grupKab).expandByScalar(ukuranProvinsi * 0.06);
+        const kotak = new THREE.Box3();
+        scene.updateMatrixWorld();
+        for (const nama of utama) kotak.expandByObject(wilayah[nama].wadah, true); // wadah ikut memuat tokoh dan gudang
+        return kotak.expandByScalar(ukuranProvinsi * 0.06);
     }
     function terbang(ke, lama) {
         const dariT = kontrol.target.clone();

@@ -1,6 +1,6 @@
 {
   "resources/js/peta/main.js": {
-    "file": "assets/main-Dm_7GyG4.js",
+    "file": "assets/main-CqeA4mfu.js",
     "name": "main",
     "src": "resources/js/peta/main.js",
     "isEntry": true,
@@ -10,7 +10,7 @@
     ]
   },
   "resources/js/peta/peta2d.js": {
-    "file": "assets/peta2d-DlrlgOTp.js",
+    "file": "assets/peta2d-iERdNXGL.js",
     "name": "peta2d",
     "src": "resources/js/peta/peta2d.js",
     "isDynamicEntry": true,
@@ -19,7 +19,7 @@
     ]
   },
   "resources/js/peta/peta3d.js": {
-    "file": "assets/peta3d-3oohLlr_.js",
+    "file": "assets/peta3d-DLkirjDf.js",
     "name": "peta3d",
     "src": "resources/js/peta/peta3d.js",
     "isDynamicEntry": true,

@@ -96,9 +96,12 @@ Diperbarui 12 Desember 2026 (setelah peta 3D dipoles). Baca file ini dulu, lalu 
 - Tombol "Tampilan awal" muncul setelah peta diputar atau diperbesar. Paket `three` dipasang lagi (devDependency).
 - 137 test lulus. Dicek di preview dengan data DW asli: Indonesia → Jawa Timur → Kab. Jember, dan DKI Jakarta.
 
+**Dicek 12 Des 2026 (sesi berikutnya):**
+- Cadangan 2D jalan di halaman Indonesia dan provinsi (diuji dengan WebGL dimatikan lewat iframe). Di mode provinsi, tepi pulau sekarang krem gelap (`svg.mode-provinsi` di `dashboard.css`) agar pulau yang belum menerima tetap terlihat.
+- Bingkai Maluku, Papua, NTT, Kepri, Maluku Utara, dan Sulut dilihat. Kamera, tebal keping, dan besar tokoh di halaman provinsi sekarang mengikuti **gugus utama** (`gugusUtama()` di `peta3d.js`): kab/kota yang pusatnya lebih jauh dari 4× jarak median tetap digambar, tetapi tidak ikut dibingkai. Ini hanya mengenai Kab. Natuna, Kab. Kepulauan Sula, Kab. Pulau Taliabu, dan Kab. Kepulauan Talaud.
+- Batasnya: Kepri tetap agak lebar karena Kab. Bintan memuat Kepulauan Tambelan jauh di timur. Maluku Utara memanjang utara–selatan, jadi sisi kiri-kanan panel tetap kosong.
+
 **Belum dicek:**
-- Cadangan 2D (browser tanpa WebGL) belum dicoba langsung.
-- Provinsi besar yang pulaunya tersebar (Maluku, Kepulauan Riau, Papua) belum dilihat bingkai kameranya.
 - Rasa gerakan kamera belum dinilai Aril di browsernya sendiri.
 
 **Tombol setelan cepat di `peta3d.js`** (ubah, lalu `npm run build`):

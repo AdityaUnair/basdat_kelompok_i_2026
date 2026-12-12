@@ -12,7 +12,7 @@ export function buatPeta2D(panggung, { geoProvinsi, geoKab, modeProvinsi, modeKa
     const [l, t] = [Math.max(...xs) - x0, Math.max(...ys) - y0];
     const tepi = fokus.length ? Math.max(l, t) * 0.9 : Math.max(l, t) * 0.01;
     const jalur = (poligon) => poligon.map((c) => `M${c.map(([a, b]) => `${a.toFixed(3)},${(-b).toFixed(3)}`).join('L')}Z`).join('');
-    panggung.innerHTML = `<svg viewBox="${x0 - tepi} ${y0 - tepi} ${l + tepi * 2} ${t + tepi * 2}" preserveAspectRatio="xMidYMid meet">${geo
+    panggung.innerHTML = `<svg${modeProvinsi ? ' class="mode-provinsi"' : ''} viewBox="${x0 - tepi} ${y0 - tepi} ${l + tepi * 2} ${t + tepi * 2}" preserveAspectRatio="xMidYMid meet">${geo
         .map((g) => `<g data-nama="${aman(g.nama)}"><path d="${jalur(g.poligon)}"/></g>`)
         .join('')}</svg>`;
 
