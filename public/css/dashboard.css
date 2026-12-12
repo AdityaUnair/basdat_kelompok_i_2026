@@ -12,6 +12,24 @@
 .dash-judul { display:flex; justify-content:space-between; align-items:baseline; gap:16px; flex-wrap:wrap; }
 .dash-judul h1 { margin:0; font-size:24px; font-weight:800; letter-spacing:-.01em; color:var(--teks); }
 .dash-judul span { font-size:13px; color:var(--redup); }
+.dash-segar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.dash-segar form { margin:0; }
+.tombol-segar { display:inline-flex; align-items:center; gap:8px; height:36px; padding:0 14px; border:1px solid var(--garis); border-radius:11px; background:var(--putih); color:var(--teks); font:inherit; font-size:13px; cursor:pointer; transition:border-color .15s, color .15s, transform .1s; }
+.tombol-segar b { font-weight:700; }
+.tombol-segar svg { color:var(--hijau); transition:transform .3s; }
+.tombol-segar:hover { border-color:var(--hijau); color:var(--hijau); }
+.tombol-segar:hover svg { transform:rotate(-40deg); }
+.tombol-segar:active { transform:scale(.97); }
+.tombol-segar:focus-visible { outline:none; border-color:var(--hijau); box-shadow:0 0 0 3px rgba(50,92,28,.15); }
+.tombol-segar:disabled { cursor:progress; color:var(--redup); border-color:var(--garis); }
+.tombol-segar.berputar svg { animation:putar .9s linear infinite; }
+@keyframes putar { to { transform:rotate(360deg); } }
+.etl-pesan { font-style:normal; font-size:13px; font-weight:600; padding:6px 12px; border-radius:999px; animation:pesan-hilang 5s ease forwards; }
+.etl-sukses { background:#e8f0e0; color:var(--hijau); }
+.etl-info { background:#efede6; color:var(--redup); }
+.etl-gagal { background:#f8e4e0; color:#a33a2a; }
+@keyframes pesan-hilang { 0% { opacity:0; transform:translateY(-4px); } 8%, 80% { opacity:1; transform:none; } 100% { opacity:0; visibility:hidden; } }
+@media (prefers-reduced-motion:reduce) { .tombol-segar.berputar svg, .etl-pesan { animation:none; } }
 .dash-tab { display:flex; gap:28px; margin-top:14px; overflow-x:auto; }
 .dash-tab a { padding:10px 0 12px; font-weight:700; font-size:14px; color:var(--redup); text-decoration:none; border-bottom:2.5px solid transparent; white-space:nowrap; transition:color .15s, border-color .15s; }
 .dash-tab a:hover { color:var(--teks); }

@@ -76,4 +76,18 @@ class PerbaruiDataTest extends TestCase
 
         $this->assertSame('gagal', DB::connection('dw')->table('etl_log')->latest('id')->value('status'));
     }
+
+    public function test_dashboard_shows_refresh_button_and_flash(): void
+    {
+        $panitia = $this->akun('panitia');
+        $this->actingAs($panitia)->get(route('analitik.index'))
+            ->assertOk()
+            ->assertSee('action="'.route('analitik.perbarui').'"', false)
+            ->assertSee('Perbarui data');
+
+        $this->actingAs($panitia)->withSession(['etl_jenis' => 'sukses', 'etl_pesan' => 'Data diperbarui (2,1 dtk)'])
+            ->get(route('analitik.index'))
+            ->assertSee('Data diperbarui (2,1 dtk)')
+            ->assertSee('etl-sukses', false);
+    }
 }

@@ -43,7 +43,17 @@
         <div>
             <div class="dash-judul">
                 <h1>Analitik zakat</h1>
-                @if ($etl)<span>Data per {{ CarbonImmutable::parse($etl, 'UTC')->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y, H.i') }} WIB</span>@endif
+                <div class="dash-segar">
+                    @if (session('etl_pesan'))<em class="etl-pesan etl-{{ session('etl_jenis') }}" role="status">{{ session('etl_pesan') }}</em>@endif
+                    @if ($etl)<span>Data per {{ CarbonImmutable::parse($etl, 'UTC')->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y, H.i') }} WIB</span>@endif
+                    <form method="POST" action="{{ route('analitik.perbarui') }}" id="form-segar">
+                        @csrf
+                        <button type="submit" class="tombol-segar">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                            <b>Perbarui data</b>
+                        </button>
+                    </form>
+                </div>
             </div>
             <nav class="dash-tab" aria-label="Bagian analitik">
                 @foreach (AnalitikController::TAB as $kunci => $nama)
@@ -160,6 +170,14 @@
                 kartu.querySelectorAll('[data-pilih]').forEach((t) => t.setAttribute('aria-pressed', String(t === tombol)));
                 kartu.querySelectorAll('.seg').forEach(geser);
             }));
+        });
+    </script>
+    <script>
+        document.getElementById('form-segar')?.addEventListener('submit', (e) => {
+            const tombol = e.currentTarget.querySelector('button');
+            tombol.disabled = true;
+            tombol.classList.add('berputar');
+            tombol.querySelector('b').textContent = 'Memperbarui…';
         });
     </script>
 </body>
