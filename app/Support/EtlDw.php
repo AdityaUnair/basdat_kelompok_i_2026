@@ -54,9 +54,12 @@ class EtlDw
     {
         $logId = $this->dw->table('etl_log')->insertGetId(['mulai_at' => now(), 'status' => 'berjalan']);
         try {
-            $this->kosongkan();
-            $this->dimensi();
-            $this->fakta();
+            // Satu transaksi: pembaca tetap melihat data lama sampai data baru siap, dan gagal = data lama utuh.
+            $this->dw->transaction(function () {
+                $this->kosongkan();
+                $this->dimensi();
+                $this->fakta();
+            });
             $this->dw->table('etl_log')->where('id', $logId)->update(['selesai_at' => now(), 'status' => 'berhasil', 'jumlah_baris' => json_encode($this->jumlah)]);
         } catch (\Throwable $e) {
             $this->dw->table('etl_log')->where('id', $logId)->update(['selesai_at' => now(), 'status' => 'gagal', 'pesan' => mb_substr($e->getMessage(), 0, 2000)]);
@@ -76,7 +79,7 @@ class EtlDw
 
     // ---------------------------------------------------------------- dimensi
 
-    private function dimensi(): void
+    protected function dimensi(): void
     {
         $this->dimWaktu();
         $this->dimLokasi();

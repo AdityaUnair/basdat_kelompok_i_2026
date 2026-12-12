@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Support\EtlDw;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Concerns\BuatDataGudang;
@@ -62,6 +64,40 @@ class EtlDwTest extends TestCase
 
         $this->assertSame(1, DB::connection('dw')->table('fakta_penyaluran')->count());
         $this->assertSame(2, DB::connection('dw')->table('etl_log')->count());
+    }
+
+    public function test_failed_etl_keeps_old_data_and_logs_failure(): void
+    {
+        $this->seedProvinsi();
+        $panti = $this->buatPanti('Jawa Timur', 'Kota Surabaya', ['jumlah_mustahik_layak' => 10]);
+        $this->bayar($panti, 'mal', '900000.00', '2026-03-10 05:00:00', 'selesai');
+        $this->artisan('app:etl-dw')->assertSuccessful();
+        $dw = DB::connection('dw');
+        $sebelum = $dw->table('fakta_penyaluran')->count();
+
+        $this->app->bind(EtlDw::class, fn () => new class extends EtlDw
+        {
+            protected function dimensi(): void
+            {
+                throw new \RuntimeException('uji gagal');
+            }
+        });
+        $this->artisan('app:etl-dw')->assertFailed();
+
+        $this->assertSame($sebelum, $dw->table('fakta_penyaluran')->count());
+        $this->assertGreaterThan(0, $dw->table('dim_lokasi')->count());
+        $this->assertSame('gagal', $dw->table('etl_log')->latest('id')->value('status'));
+    }
+
+    public function test_etl_command_refuses_while_locked(): void
+    {
+        $kunci = Cache::lock('etl-dw', 300);
+        $this->assertTrue($kunci->get());
+
+        $this->artisan('app:etl-dw')->assertFailed();
+
+        $this->assertSame(0, DB::connection('dw')->table('etl_log')->count());
+        $kunci->release();
     }
 
     public function test_map_page_shows_national_summary_from_the_warehouse(): void
