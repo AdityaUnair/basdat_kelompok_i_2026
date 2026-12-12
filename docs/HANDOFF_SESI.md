@@ -1,6 +1,6 @@
 # Serah terima sesi: Portal Zakat (UAS Basis Data)
 
-Diperbarui 12 Desember 2026. Baca file ini dulu, lalu cek git status dan database sebelum mengubah apa pun.
+Diperbarui 12 Desember 2026 (setelah peta 3D dipoles). Baca file ini dulu, lalu cek git status dan database sebelum mengubah apa pun.
 
 ## 1. Proyek
 
@@ -25,8 +25,8 @@ Diperbarui 12 Desember 2026. Baca file ini dulu, lalu cek git status dan databas
 ## 3. Keadaan git (12 Desember 2026)
 
 - `origin/main` = `5209507` (merge PR #2).
-- Branch aktif `fitur-dw`: 21 commit di atas `origin/main`.
-- `fork/fitur-dw` masih di `97b3b45`. **11 commit terbaru belum di-push** (tombol Perbarui data, rombakan tab pemerataan, revisi dashboard, peta 3D, dokumen), jadi belum masuk PR #3. Aril minta jangan push dulu.
+- Branch aktif `fitur-dw`: 25 commit di atas `origin/main`.
+- `fork/fitur-dw` masih di `97b3b45`. **12 commit terbaru belum di-push** (tombol Perbarui data, rombakan tab pemerataan, revisi dashboard, peta 3D `86fefdb`, dokumen), jadi belum masuk PR #3. Push hanya kalau Aril minta, dan selalu ke remote `fork` (`git push fork fitur-dw`), bukan `origin`.
 - PR #3 (`fitur-dw` → `Noyelz/main`) masih open, belum di-merge, tanpa konflik, dan belum ada komentar atau review dari tim.
 - Branch lama (`cadangan-main-lama`, `cadangan-sebelum-bersih`, `fase7-peta-3d`, `perbaikan-maal`, `fase4-data-demo`, `fitur-peta`) jangan di-push. Boleh dihapus kalau Aril setuju.
 
@@ -63,8 +63,8 @@ Diperbarui 12 Desember 2026. Baca file ini dulu, lalu cek git status dan databas
 
 ## 6. Belum selesai
 
-- **Prioritas: peta 3D yang bagus. Lihat bagian 8.**
-- Push commit terbaru ke `fork/fitur-dw` supaya PR #3 ikut terupdate. Tunggu izin Aril; tahan dulu sampai peta 3D selesai.
+- Masukan Aril atas peta 3D yang sudah dipoles (bagian 8): ukuran tokoh, tebal keping, kecepatan kamera, dan sebagainya.
+- Push commit terbaru ke `fork/fitur-dw` supaya PR #3 ikut terupdate. Tunggu izin Aril.
 - `docs/DW_PANDUAN.md`: skema bintang, alur ETL, contoh query OLAP, dan naskah demo ujian.
 - Perbaikan dari hasil evaluasi tim atas PR #3 (belum ada komentar).
 - Rumus indeks pemerataan ditulis di tiga tempat (`EtlDw::pemerataan`, `OlapDw::pemerataan`, `PetaZakatController::pemerataan`) dan sebaiknya disatukan.
@@ -94,4 +94,19 @@ Diperbarui 12 Desember 2026. Baca file ini dulu, lalu cek git status dan databas
   - Provinsi: kamera turun dari Indonesia sementara kab/kota terangkat. Tokoh dan tiang gudang emas ada di ibu kota. Klik kab/kota hijau membuka halaman kab/kota.
   - Kab/kota: wilayah itu naik paling tinggi dengan dinding emas, dan tokohnya berdiri di sana.
 - Tombol "Tampilan awal" muncul setelah peta diputar atau diperbesar. Paket `three` dipasang lagi (devDependency).
-- 137 test lulus.
+- 137 test lulus. Dicek di preview dengan data DW asli: Indonesia → Jawa Timur → Kab. Jember, dan DKI Jakarta.
+
+**Belum dicek:**
+- Cadangan 2D (browser tanpa WebGL) belum dicoba langsung.
+- Provinsi besar yang pulaunya tersebar (Maluku, Kepulauan Riau, Papua) belum dilihat bingkai kameranya.
+- Rasa gerakan kamera belum dinilai Aril di browsernya sendiri.
+
+**Tombol setelan cepat di `peta3d.js`** (ubah, lalu `npm run build`):
+- `TEBAL_NASIONAL` (0,46): tebal keping provinsi di peta Indonesia.
+- `TINGGI_TOKOH` (2,05): tinggi tokoh di peta Indonesia.
+- Ukuran tokoh di halaman provinsi/kab-kota: baris `ukuranTokoh = ...`.
+- Kemiringan kamera: `ARAH` (miring) dan `ARAH_TEGAK` (halaman kab/kota).
+- Seberapa penuh layar terisi: `isi` di fungsi `bingkai` (0,94 Indonesia, 0,86 provinsi).
+- Lama animasi: angka milidetik di `buka()` dan `pergi()`.
+- Warna provinsi latar: `REDUP` di `main.js`.
+- Geser tokoh yang berdempetan: objek `GESER` di `peta3d.js`.
