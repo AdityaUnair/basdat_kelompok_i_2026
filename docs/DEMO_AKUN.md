@@ -19,6 +19,15 @@ php artisan db:seed --class=DemoTransaksiSeeder
 
 `DemoTransaksiSeeder` mengisi sekitar 2.500 transaksi Januari 2024 – November 2026 (fitrah menumpuk di Ramadan, maal sepanjang tahun, setiap provinsi kebagian), stok beras di 38 gudang, harga emas bulanan, serta pengiriman, bukti, dan penyalurannya. Hasilnya selalu sama di setiap laptop. Semua kodenya berawalan `DEMO-`.
 
+Lalu isi data warehouse untuk dashboard `/analitik` (buat database kosong `zakat_dw` dulu):
+
+```
+php artisan migrate --database=dw --path=database/migrations/dw
+php artisan app:etl-dw
+```
+
+Kalau semua langkah di atas dijalankan, isinya sama dengan laptop Aril: 704 panti, 2.501 transaksi, dan di DW 2.178 baris fakta penyaluran. Penjelasan DW ada di `docs/DW_PANDUAN.md`.
+
 Untuk mengulang dari awal: `php artisan app:demo-reset --force`, lalu jalankan `DemoTransaksiSeeder` lagi. Reset hanya menghapus transaksi, stok, dan harga emas demo; akun dan panti tetap ada.
 
 ## Panitia (3 akun)
