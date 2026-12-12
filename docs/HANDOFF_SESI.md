@@ -25,8 +25,8 @@ Diperbarui 12 Desember 2026. Baca file ini dulu, lalu cek git status dan databas
 ## 3. Keadaan git (12 Desember 2026)
 
 - `origin/main` = `5209507` (merge PR #2).
-- Branch aktif `fitur-dw`: 18 commit di atas `origin/main`, HEAD `ddead98`.
-- `fork/fitur-dw` masih di `97b3b45`. **5 commit terbaru (tombol Perbarui data) belum di-push**, jadi belum masuk PR #3.
+- Branch aktif `fitur-dw`: 21 commit di atas `origin/main`.
+- `fork/fitur-dw` masih di `97b3b45`. **8 commit terbaru belum di-push** (tombol Perbarui data, rombakan tab Muzakki & pemerataan, dokumen), jadi belum masuk PR #3. Aril minta jangan push dulu.
 - PR #3 (`fitur-dw` → `Noyelz/main`) masih open, belum di-merge, tanpa konflik, dan belum ada komentar atau review dari tim.
 - Branch lama (`cadangan-main-lama`, `cadangan-sebelum-bersih`, `fase7-peta-3d`, `perbaikan-maal`, `fase4-data-demo`, `fitur-peta`) jangan di-push. Boleh dihapus kalau Aril setuju.
 
@@ -65,7 +65,8 @@ Diperbarui 12 Desember 2026. Baca file ini dulu, lalu cek git status dan databas
 
 ## 6. Belum selesai
 
-- Push 5 commit terbaru ke `fork/fitur-dw` supaya PR #3 ikut terupdate (tunggu izin Aril).
+- **Revisi dashboard dari Aril: lihat bagian 8. Ini prioritas berikutnya.**
+- Push commit terbaru ke `fork/fitur-dw` supaya PR #3 ikut terupdate. Tunggu izin Aril; tahan dulu sampai revisi bagian 8 selesai.
 - `docs/DW_PANDUAN.md`: skema bintang, alur ETL, contoh query OLAP, dan naskah demo ujian.
 - Perbaikan dari hasil evaluasi tim atas PR #3 (belum ada komentar).
 - Pakaian adat di peta belum diverifikasi: `docs/TOKOH_BAJU_ADAT.md`.
@@ -81,3 +82,36 @@ Diperbarui 12 Desember 2026. Baca file ini dulu, lalu cek git status dan databas
 - Harga "Mulai" diambil dari lot terlama.
 - Sesi di perangkat lain tidak keluar setelah reset kata sandi.
 - Seeder operasional dan migration metode pembayaran tidak atomik.
+
+## 8. Revisi dashboard dari Aril (12 Des 2026, setelah rombakan tab pemerataan)
+
+Aril menilai dashboard `/analitik` masih terasa "AI slop". Kerjakan dengan alur brainstorming: usulkan dulu, tunggu setuju, baru kerjakan sampai selesai.
+
+1. **Ada bagian yang terlihat bisa diklik tapi tidak bisa.**
+   - Di header hijau, "Portal Zakat" hanya `<strong>` dan tidak bisa diklik: `resources/views/analitik/index.blade.php:38`, `provinsi.blade.php:59`, `kabkota.blade.php:24`.
+   - Jadikan tautan (misalnya ke `/home`) atau bedakan gayanya dari elemen yang bisa diklik.
+   - Telusuri juga elemen lain yang kelihatan interaktif tapi tidak, misalnya kartu KPI, baris tabel yang berubah warna saat di-hover, atau batang grafik tanpa tautan. Perbaiki semua, jangan hanya satu.
+2. **Beda tab Penyaluran dan tab Muzakki & pemerataan belum jelas.** Kata Aril, dua-duanya sama-sama menunjukkan zakat tersalur ke mana.
+   - Penyaluran sekarang: status dan kecepatan (sudah sampai di panti atau belum, lama hari, panti penerima terbesar, pivot wilayah × waktu).
+   - Pemerataan sekarang: keadilan sebaran dibanding kebutuhan (indeks per mustahik terhadap rata-rata provinsi, kab/kota tertinggal) ditambah asal dan frekuensi muzakki.
+   - Yang tumpang tindih: "panti penerima terbesar" dan pivot wilayah di Penyaluran mirip dengan peta dan tabel "tertinggal" di Pemerataan.
+   - Opsi yang bisa dibahas dengan Aril:
+     - (a) Penyaluran fokus pada proses (status, waktu, antrean) dan semua sudut wilayah pindah ke Pemerataan.
+     - (b) Pecah menjadi tab Muzakki dan tab Pemerataan.
+     - (c) Ganti nama tab dan judul kartu supaya pertanyaan yang dijawab tiap tab langsung terbaca.
+   - Penjelasan indeks pemerataan ada di `docs/superpowers/specs/2026-12-12-tab-muzakki-pemerataan-design.md`. Rumusnya ditulis di tiga tempat (`EtlDw::pemerataan`, `OlapDw::pemerataan`, `PetaZakatController::pemerataan`) dan sebaiknya disatukan.
+3. **Desain masih terasa AI slop.**
+   - Rombak tampilan dashboard. Cari acuan dari dashboard profesional: 21st.dev, Three UI, dan Horizon UI.
+   - Tetap pakai palet web zakat: hijau `#325c1c`, emas `#d9a520`, krem `#f6f4ec`, teks `#22301c`. Font tetap Plus Jakarta Sans.
+   - **Hindari warna neon/menyala.** Contohnya kuning `#ffc933` dan oranye `#e8892b` di kategori indeks dan legenda peta (`resources/js/peta/data.js`, `tab/pemerataan.blade.php`), serta kuning `#ffc933` di header.
+   - Ganti dengan warna yang lebih kalem dan senada (gradasi hijau–emas tua–krem).
+   - Kalau ragu soal arah desain, minta screenshot referensi ke Aril.
+   - Pakai skill `impeccable` / `frontend-design` / `ui-ux-pro-max` dan `dataviz`.
+4. **Teks di dashboard terdengar seperti AI.**
+   - Tulis ulang semua judul kartu, subjudul, label, pesan kosong, dan tooltip peta (`resources/js/peta/main.js`, misalnya "Artinya: …") supaya terdengar seperti tulisan orang.
+   - Gaya yang dicari: pendek, natural, dan tanpa pola AI.
+   - Pakai skill `humanizer` / `ai-paraphrase`.
+   - Jangan menambah teks teori di layar.
+
+Setelah revisi: jalankan `artisan test`, lalu `npm run build` kalau `resources/js/peta/` diubah. Cek semua tab di preview `portal-zakat`, commit tanpa trailer Claude, dan jangan push sebelum diminta.
+
