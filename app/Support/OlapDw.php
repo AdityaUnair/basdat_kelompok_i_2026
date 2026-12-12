@@ -292,6 +292,84 @@ class OlapDw
     }
 
     /**
+     * DW 2 Pemerataan: indeks per kab/kota berpanti untuk seluruh rentang filter, dari fakta_pemerataan (butir bulan).
+     * Indeks = penerimaan per mustahik ÷ rata-rata provinsinya × 100 (maks 100), sama dengan ETL. Fitrah dalam kg, maal dalam rupiah.
+     *
+     * @return array<string, array<string, mixed>|null> 'fitrah' / 'maal'; null bila jenis itu tidak dipilih di filter
+     */
+    public static function pemerataan(array $f): array
+    {
+        $dw = DB::connection('dw');
+        $jenis = self::jenis();
+        // Fakta ini berbutir bulan (kunci = tanggal 1), jadi irisan hari Ramadan tidak berlaku; rentang bulan tetap.
+        $baris = self::wilayah(self::waktu($dw->table('fakta_pemerataan as f'), array_diff_key($f, ['ramadan' => 1])), $f)
+            ->groupBy('f.jenis_zakat_key', 'f.lokasi_key', 'l.provinsi', 'l.kab_kota')
+            ->selectRaw('f.jenis_zakat_key, l.provinsi, l.kab_kota, MAX(f.jumlah_panti) AS panti, MAX(f.mustahik_layak) AS mustahik,
+                SUM(f.beras_diterima_kg) AS kg, SUM(f.uang_diterima_rp) AS rp')
+            ->get()->groupBy('jenis_zakat_key');
+
+        $hasil = [];
+        foreach (['fitrah' => ['fitrah', 'kg'], 'maal' => ['mal', 'rp']] as $nama => [$kode, $ukuran]) {
+            if (! empty($f['jenis']) && $f['jenis'] !== $kode) {
+                $hasil[$nama] = null;
+
+                continue;
+            }
+            $kab = collect($baris[$jenis[$kode] ?? 0] ?? [])->filter(fn ($r) => $r->panti > 0 && $r->mustahik > 0)->values();
+            $provinsi = $kab->groupBy('provinsi')->map(fn ($g) => $g->sum($ukuran) / max(1, $g->sum('mustahik')));
+            $kab = $kab->map(function ($r) use ($provinsi, $ukuran) {
+                $per = $r->{$ukuran} / $r->mustahik;
+                $rata = $provinsi[$r->provinsi];
+                $indeks = $r->{$ukuran} > 0 ? (int) min(100, max(1, round($rata > 0 ? $per / $rata * 100 : 100))) : 0;
+
+                return ['provinsi' => $r->provinsi, 'kab_kota' => $r->kab_kota, 'panti' => (int) $r->panti, 'mustahik' => (int) $r->mustahik,
+                    'diterima' => (float) $r->{$ukuran}, 'per_mustahik' => $per, 'indeks' => $indeks, 'kategori' => EtlDw::kategori($indeks)];
+            });
+            $hasil[$nama] = [
+                'berpanti' => $kab->count(),
+                'merata' => $kab->where('indeks', '>=', 50)->count(),
+                'rata_indeks' => (int) round($kab->avg('indeks') ?? 0),
+                'kategori' => collect(['sangat_terjangkau', 'cukup', 'kurang', 'sangat_kurang', 'belum_tersentuh'])
+                    ->mapWithKeys(fn ($k) => [$k => $kab->where('kategori', $k)->count()])->all(),
+                'tertinggal' => $kab->sortBy([['indeks', 'asc'], ['mustahik', 'desc']])->take(8)->values()->all(),
+            ];
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * DW 2 Muzakki: siapa yang berzakat, dari provinsi mana, dan seberapa sering (wilayah = lokasi panti, sama dengan arus).
+     *
+     * @return array<string, mixed>
+     */
+    public static function muzakki(array $f): array
+    {
+        $dw = DB::connection('dw');
+        $jenis = self::jenis();
+        $dasar = fn () => self::wilayah(self::sliceJenis(self::waktu($dw->table('fakta_aliran_zakat as f'), $f), $f, $jenis), $f, 'f.lokasi_panti_key');
+
+        $kali = $dasar()->groupBy('f.muzakki_key')->selectRaw('COUNT(*) AS kali')->pluck('kali');
+        $frekuensi = ['1×' => 0, '2×' => 0, '3×' => 0, '4× atau lebih' => 0];
+        foreach ($kali as $n) {
+            $frekuensi[$n >= 4 ? '4× atau lebih' : $n.'×']++;
+        }
+
+        $asal = $dasar()
+            ->join('dim_lokasi as asal', 'asal.lokasi_key', '=', 'f.lokasi_muzakki_key')
+            ->groupBy('asal.provinsi')
+            ->selectRaw('asal.provinsi, COUNT(DISTINCT f.muzakki_key) AS muzakki, COUNT(*) AS transaksi,
+                SUM(CASE WHEN f.jenis_zakat_key = ? THEN f.beras_kg ELSE 0 END) AS kg,
+                SUM(CASE WHEN f.jenis_zakat_key = ? THEN f.nilai_zakat_rp ELSE 0 END) AS rp,
+                SUM(CASE WHEN f.is_lintas_provinsi = 0 THEN 1 ELSE 0 END) AS sendiri', [$jenis['fitrah'] ?? 0, $jenis['mal'] ?? 0])
+            ->orderByDesc('muzakki')->orderByDesc('transaksi')->limit(8)->get()
+            ->map(fn ($r) => ['provinsi' => $r->provinsi, 'muzakki' => (int) $r->muzakki, 'transaksi' => (int) $r->transaksi,
+                'kg' => (float) $r->kg, 'rp' => (float) $r->rp, 'sendiri' => (int) $r->sendiri])->all();
+
+        return ['aktif' => $kali->count(), 'berulang' => $kali->filter(fn ($n) => $n > 1)->count(), 'frekuensi' => $frekuensi, 'asal' => $asal];
+    }
+
+    /**
      * DW 3 Pembayaran: kanal yang dipakai muzakki, berapa yang berhasil, dan kapan mereka membayar (wilayah = lokasi muzakki).
      *
      * @return array<string, mixed>

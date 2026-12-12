@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Support\EtlDw;
+use App\Support\OlapDw;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -150,6 +151,42 @@ class EtlDwTest extends TestCase
         $buka(['tab' => 'pemerataan'])->assertSee('id="peta-zakat"', false);
         $buka([])->assertSee('Pembayaran berhasil')->assertSee('Cakupan wilayah');
         $this->actingAs($panitia)->get(route('analitik.index', ['periode' => 'kemarin']))->assertSessionHasErrors('periode');
+    }
+
+    public function test_equity_tab_reads_equity_fact_and_muzakki_origin(): void
+    {
+        $this->withoutVite();
+        $this->seedProvinsi();
+        $surabaya = $this->buatPanti('Jawa Timur', 'Kota Surabaya', ['jumlah_mustahik_layak' => 10]);
+        $gresik = $this->buatPanti('Jawa Timur', 'Kab. Gresik', ['jumlah_mustahik_layak' => 10]);
+        $this->buatPanti('Jawa Timur', 'Kab. Sidoarjo', ['jumlah_mustahik_layak' => 10]);
+        $jatim = User::factory()->create(['role' => 'pemberi', 'provinsi' => 'Jawa Timur', 'kota_kabupaten' => 'Kota Surabaya'])->id;
+        $bali = User::factory()->create(['role' => 'pemberi', 'provinsi' => 'Bali', 'kota_kabupaten' => 'Kota Denpasar'])->id;
+        $this->bayar($surabaya, 'mal', '900000.00', '2026-03-10 05:00:00', 'selesai', ['user_id' => $jatim]);
+        $this->bayar($gresik, 'mal', '100000.00', '2026-04-10 05:00:00', 'selesai', ['user_id' => $jatim]);
+        $this->bayar($surabaya, 'mal', '500000.00', '2026-05-10 05:00:00', 'selesai', ['user_id' => $bali]);
+        $this->artisan('app:etl-dw')->assertSuccessful();
+
+        // Rata-rata Jawa Timur Rp50.000 per mustahik: Surabaya 140.000 → 100, Gresik 10.000 → 20, Sidoarjo 0.
+        $m = OlapDw::pemerataan(OlapDw::filter(['jenis' => 'mal']));
+        $this->assertNull($m['fitrah']);
+        $this->assertSame(['berpanti' => 3, 'merata' => 1], array_intersect_key($m['maal'], ['berpanti' => 1, 'merata' => 1]));
+        $this->assertSame(['Kab. Sidoarjo', 'Kab. Gresik', 'Kota Surabaya'], array_column($m['maal']['tertinggal'], 'kab_kota'));
+        $this->assertSame([0, 20, 100], array_column($m['maal']['tertinggal'], 'indeks'));
+        $this->assertSame(1, $m['maal']['kategori']['sangat_kurang']);
+
+        // Rentang waktu ikut memotong: Maret saja → hanya Surabaya yang menerima.
+        $maret = OlapDw::pemerataan(OlapDw::filter(['dari' => '2026-03', 'sampai' => '2026-03']));
+        $this->assertSame(2, $maret['maal']['kategori']['belum_tersentuh']);
+
+        $this->actingAs(User::factory()->create(['role' => 'panitia', 'is_active' => true]))
+            ->get(route('analitik.index', ['tab' => 'pemerataan']))
+            ->assertOk()
+            ->assertSee('Kab/kota paling tertinggal')
+            ->assertSee('1 <span>/ 3</span>', false)        // kab/kota merata (maal)
+            ->assertSee('50% berzakat lebih dari sekali')    // 1 dari 2 muzakki
+            ->assertSeeInOrder(['Asal muzakki', 'Jawa Timur', '100%', 'Bali', '0%'])
+            ->assertSee('id="peta-zakat"', false);
     }
 
     public function test_province_page_shows_regencies_with_rice_and_money_separately(): void

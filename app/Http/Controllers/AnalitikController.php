@@ -44,7 +44,7 @@ class AnalitikController extends Controller
             $data = match ($tab) {
                 'ringkasan' => ['nasional' => AnalitikDw::nasional($f), 'penyaluran' => OlapDw::penyaluran($f), 'pembayaran' => OlapDw::pembayaran($f)],
                 'penyaluran' => ['penyaluran' => OlapDw::penyaluran($f, $q['pivot'] ?? 'wilayah-waktu', $q['wil'] ?? null)],
-                'pemerataan' => ['nasional' => AnalitikDw::nasional($f), 'aliran' => OlapDw::aliran($f)],
+                'pemerataan' => ['merata' => OlapDw::pemerataan($f), 'muzakki' => OlapDw::muzakki($f), 'aliran' => OlapDw::aliran($f)],
                 'pembayaran' => ['pembayaran' => OlapDw::pembayaran($f)],
             };
             $pilihan = [

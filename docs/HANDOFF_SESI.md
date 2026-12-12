@@ -20,7 +20,7 @@ Diperbarui 12 Desember 2026. Baca file ini dulu, lalu cek git status dan databas
 - MySQL Laragon: `C:\laragon\bin\mysql\mysql-8.0.30-winx64\bin\mysql.exe -uroot` (tanpa kata sandi).
 - Backup database ke `D:\semester 5\basdat\backup_db\` sebelum migration atau perubahan data. Ini termasuk menekan tombol "Perbarui data", karena tombol itu mengisi ulang `zakat_dw`.
 - Gaya dashboard: seperti dashboard BI profesional. Filter berupa dropdown sebaris, fitur dalam kartu, dan tanpa teks penjelasan teori di layar (teori masuk dokumen/naskah demo). Aril tidak suka tampilan "AI slop". Kalau ragu, minta screenshot referensi.
-- Test: `artisan test` (**136 lulus**, 12 Des 2026), `node --test tests/js/kalkulator-maal.test.cjs`, dan `npm run build` setelah mengubah `resources/js/peta/`.
+- Test: `artisan test` (**137 lulus**, 12 Des 2026), `node --test tests/js/kalkulator-maal.test.cjs`, dan `npm run build` setelah mengubah `resources/js/peta/`.
 
 ## 3. Keadaan git (12 Desember 2026)
 
@@ -56,6 +56,12 @@ Diperbarui 12 Desember 2026. Baca file ini dulu, lalu cek git status dan databas
    - Lokasi dan akses: `POST /analitik/perbarui`, untuk panitia dan admin.
    - Pengaman: ETL berjalan dalam satu transaksi, jadi data lama tetap tampil dan tetap utuh kalau ETL gagal. Kunci `Cache::lock('etl-dw', 300)` dipakai bersama `app:etl-dw`. Batas waktu PHP dinaikkan ke 300 detik.
    - Uji coba: sudah dites di browser. ETL nyata selesai dalam ±15 detik, dan filter tetap setelah halaman kembali.
+
+6. **Tab Muzakki & pemerataan dirombak** (12 Des 2026, rancangan `docs/superpowers/specs/2026-12-12-tab-muzakki-pemerataan-design.md`):
+   - Sebelumnya tab ini membaca `fakta_penyaluran` seperti tab Penyaluran, sehingga isinya terasa sama.
+   - Sekarang tab ini membaca `fakta_pemerataan` lewat `OlapDw::pemerataan()`: KPI kab/kota merata, tabel kab/kota paling tertinggal, dan sebaran indeks.
+   - Data muzakki dibaca dari `fakta_aliran_zakat` lewat `OlapDw::muzakki()`: asal muzakki per provinsi dan frekuensi berzakat.
+   - Peta dan tabel arus antarprovinsi tetap seperti sebelumnya.
 
 ## 6. Belum selesai
 

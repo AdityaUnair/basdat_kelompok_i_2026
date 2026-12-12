@@ -146,3 +146,12 @@ a.kol:hover i { filter:brightness(1.15); }
 @media (max-width:560px) { .baris.kpi, .baris.kpi.tiga { grid-template-columns:1fr; } .dash-isi, .saring form, .dash-kepala > div { padding-left:16px; padding-right:16px; } }
 .saring select[name="pulau"] { max-width:150px; } .saring select[name="provinsi"] { max-width:170px; } .saring select { padding-left:12px; }
 .saring form { gap:10px 14px; }
+
+/* Tab Muzakki & pemerataan */
+.tabel td small.sub { display:block; color:var(--redup); font-size:11.5px; font-weight:500; margin-top:1px; }
+.indeks { display:inline-block; min-width:34px; padding:3px 8px; border-radius:999px; background:var(--bg); color:var(--fg); font-size:12px; font-weight:800; text-align:center; font-variant-numeric:tabular-nums; }
+.hbar.nama-lebar { grid-template-columns:max-content minmax(0,1fr) auto; }
+.angka-besar { display:flex; align-items:baseline; gap:10px; margin:-4px 0 18px; padding-bottom:14px; border-bottom:1px solid #f0ece0; }
+.angka-besar strong { font-size:28px; font-weight:800; letter-spacing:-.02em; font-variant-numeric:tabular-nums; line-height:1; }
+.angka-besar span { font-size:12.5px; color:var(--redup); }
+.tabel td.nw { white-space:nowrap; }
