@@ -12,28 +12,28 @@
 <div class="baris kpi">
     <div class="kartu">
         @include('analitik._ikon', ['n' => 'struk'])
-        <small>Pesanan zakat</small>
+        <small>Total transaksi</small>
         <strong>{{ $angka($b['pesanan']) }}</strong>
         <span>{{ $angka($b['pesanan'] - $b['berhasil']) }} batal, kedaluwarsa, atau belum dibayar</span>
     </div>
     <div class="kartu">
         @include('analitik._ikon', ['n' => 'centang', 'emas' => true])
-        <small>Berhasil dibayar</small>
+        <small>Tingkat keberhasilan</small>
         <strong>{{ $persen($b['berhasil'], $b['pesanan']) }}%</strong>
-        <span>{{ $angka($b['berhasil']) }} pembayaran</span>
+        <span>{{ $angka($b['berhasil']) }} transaksi berhasil</span>
         <div class="meter"><i style="width:{{ $persen($b['berhasil'], $b['pesanan']) }}%"></i></div>
     </div>
     <div class="kartu">
         @include('analitik._ikon', ['n' => 'uang'])
-        <small>Total dibayar</small>
+        <small>Total nominal pembayaran</small>
         <strong>{{ $rupiah($b['rp']) }}</strong>
-        <span>sudah termasuk biaya admin dan ongkir</span>
+        <span>termasuk biaya admin dan pengiriman</span>
     </div>
     <div class="kartu">
         @include('analitik._ikon', ['n' => 'waktu', 'emas' => true])
-        <small>Waktu sampai dibayar</small>
+        <small>Rata-rata waktu pembayaran</small>
         <strong>{{ $b['menit'] !== null ? $angka($b['menit']).' menit' : '–' }}</strong>
-        <span>rata-rata sejak pesanan dibuat</span>
+        <span>sejak transaksi dibuat</span>
     </div>
 </div>
 
@@ -65,10 +65,10 @@
 
 <div class="baris lebar-sempit">
     <section class="kartu">
-        <div class="kartu-kepala"><div><h2>Kanal mana yang paling lancar</h2><p>"Belum dipilih" = pesanan yang ditinggal sebelum memilih kanal</p></div></div>
+        <div class="kartu-kepala"><div><h2>Performa kanal pembayaran</h2><p>"Belum dipilih" adalah transaksi yang belum memilih kanal pembayaran</p></div></div>
         <div class="tabel-wadah">
             <table class="tabel">
-                <thead><tr><th>Kanal</th><th class="ang">Pesanan</th><th class="ang">Berhasil</th><th class="ang">Tingkat berhasil</th><th class="ang">Nilai</th><th class="ang">Waktu bayar</th></tr></thead>
+                <thead><tr><th>Kanal</th><th class="ang">Transaksi</th><th class="ang">Berhasil</th><th class="ang">Rasio berhasil</th><th class="ang">Total nominal</th><th class="ang">Waktu bayar</th></tr></thead>
                 <tbody>
                     @foreach ($b['kanal'] as $k)
                         <tr>
@@ -98,7 +98,7 @@
 
 <section class="kartu">
     @php($jamRamai = array_search(max($b['jam']), $b['jam'], true))
-    <div class="kartu-kepala"><div><h2>@if (max($b['jam']) > 0)Paling ramai pukul {{ sprintf('%02d.00', $jamRamai) }}@else Jam pembayaran @endif</h2><p>Pembayaran berhasil menurut jam pesanan dibuat (WIB)</p></div></div>
+    <div class="kartu-kepala"><div><h2>@if (max($b['jam']) > 0)Distribusi jam pembayaran (puncak {{ sprintf('%02d.00', $jamRamai) }} WIB)@else Distribusi jam pembayaran @endif</h2><p>Pembayaran berhasil berdasarkan waktu transaksi dibuat (WIB)</p></div></div>
     <div class="kolom" style="height:200px">
         <div class="kolom-garis"><span><b>{{ $angka($maksJam) }}</b></span><span><b>{{ $angka($maksJam / 2) }}</b></span><span><b>0</b></span></div>
         @foreach ($b['jam'] as $j => $jumlah)

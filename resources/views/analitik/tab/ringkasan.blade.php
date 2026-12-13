@@ -24,7 +24,7 @@
     </div>
     <div class="kartu">
         @include('analitik._ikon', ['n' => 'peta'])
-        <small>Kab/kota yang menerima</small>
+        <small>Wilayah penerima</small>
         <strong>{{ $angka($n['wilayah']['menerima']) }} <span>/ {{ $angka($n['wilayah']['total']) }}</span></strong>
         <span>{{ $angka($n['panti_menerima']) }} panti di {{ $n['provinsi_menerima'] }} provinsi</span>
         <div class="meter"><i style="width:{{ $persen($n['wilayah']['menerima'], $n['wilayah']['total']) }}%"></i></div>
@@ -56,7 +56,7 @@
 <div class="baris dua">
     <section class="kartu" data-tampil="{{ $tampil }}">
         <div class="kartu-kepala">
-            <div><h2>Panti yang paling banyak menerima</h2><p>5 teratas</p></div>
+            <div><h2>Panti penerima terbanyak</h2><p>5 panti teratas</p></div>
             <div class="kartu-kendali">@include('analitik._saklar')</div>
         </div>
         @foreach (['fitrah' => $beras, 'maal' => $rupiah] as $jenis => $format)
@@ -74,7 +74,7 @@
         @endforeach
     </section>
     <section class="kartu">
-        <div class="kartu-kepala"><div><h2>Bayar lewat apa</h2><p>Porsi dari pembayaran yang berhasil</p></div></div>
+        <div class="kartu-kepala"><div><h2>Sistem pembayaran</h2><p>Proporsi pembayaran berhasil</p></div></div>
         @php($kanal = array_values(array_filter($b['kanal'], fn ($k) => $k['berhasil'] > 0)))
         @php($maks = max(array_merge([1], array_column($kanal, 'berhasil'))))
         <div class="hbar">

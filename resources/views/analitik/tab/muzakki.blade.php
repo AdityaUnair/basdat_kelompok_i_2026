@@ -8,26 +8,26 @@
 <div class="baris kpi">
     <div class="kartu">
         @include('analitik._ikon', ['n' => 'orang'])
-        <small>Muzakki berzakat</small>
+        <small>Muzakki aktif</small>
         <strong>{{ $angka($z['aktif']) }}</strong>
-        <span>orang pada periode ini</span>
+        <span>muzakki pada periode ini</span>
     </div>
     <div class="kartu">
         @include('analitik._ikon', ['n' => 'ulang', 'emas' => true])
-        <small>Berzakat lebih dari sekali</small>
+        <small>Muzakki berulang</small>
         <strong>{{ $persen($z['berulang'], $z['aktif']) }}%</strong>
-        <span>{{ $angka($z['berulang']) }} muzakki</span>
+        <span>{{ $angka($z['berulang']) }} muzakki (&gt; 1 transaksi)</span>
         <div class="meter emas"><i style="width:{{ $persen($z['berulang'], $z['aktif']) }}%"></i></div>
     </div>
     <div class="kartu">
         @include('analitik._ikon', ['n' => 'struk'])
-        <small>Transaksi per muzakki</small>
+        <small>Rata-rata transaksi per muzakki</small>
         <strong>{{ $z['aktif'] > 0 ? $angka($a['transaksi'] / $z['aktif'], 1) : '–' }}</strong>
         <span>{{ $angka($a['transaksi']) }} transaksi</span>
     </div>
     <div class="kartu">
         @include('analitik._ikon', ['n' => 'arus', 'emas' => true])
-        <small>Zakat ke provinsi lain</small>
+        <small>Penyaluran lintas provinsi</small>
         <strong>{{ $persen($a['lintas'], $a['transaksi']) }}%</strong>
         <span>{{ $angka($a['lintas']) }} dari {{ $angka($a['transaksi']) }} transaksi</span>
         <div class="meter emas"><i style="width:{{ $persen($a['lintas'], $a['transaksi']) }}%"></i></div>
@@ -39,7 +39,7 @@
         <div class="kartu-kepala"><div><h2>Asal muzakki</h2><p>8 provinsi dengan muzakki terbanyak</p></div></div>
         <div class="tabel-wadah">
             <table class="tabel">
-                <thead><tr><th>Provinsi</th><th class="ang">Muzakki</th><th class="ang">Transaksi</th><th class="ang">Beras fitrah</th><th class="ang">Zakat maal</th><th class="ang">Ke panti sendiri</th></tr></thead>
+                <thead><tr><th>Provinsi</th><th class="ang">Muzakki</th><th class="ang">Transaksi</th><th class="ang">Beras fitrah</th><th class="ang">Zakat maal</th><th class="ang">Dalam provinsi</th></tr></thead>
                 <tbody>
                     @forelse ($z['asal'] as $r)
                         <tr>
@@ -58,7 +58,7 @@
         </div>
     </section>
     <section class="kartu">
-        <div class="kartu-kepala"><div><h2>Seberapa sering berzakat</h2><p>Jumlah muzakki</p></div></div>
+        <div class="kartu-kepala"><div><h2>Frekuensi berzakat</h2><p>Distribusi jumlah muzakki</p></div></div>
         @if ($z['aktif'] > 0)
             <div class="hbar nama-lebar">
                 @foreach ($z['frekuensi'] as $label => $n)
@@ -74,10 +74,10 @@
 </div>
 
 <section class="kartu">
-    <div class="kartu-kepala"><div><h2>Zakat yang menyeberang provinsi</h2><p>Dari provinsi muzakki ke provinsi panti</p></div></div>
+    <div class="kartu-kepala"><div><h2>Arus zakat lintas provinsi</h2><p>Dari provinsi asal muzakki ke provinsi panti penerima</p></div></div>
     <div class="tabel-wadah">
         <table class="tabel">
-            <thead><tr><th>Muzakki dari</th><th>Panti di</th><th class="ang">Transaksi</th><th class="ang">Beras fitrah</th><th class="ang">Zakat maal</th></tr></thead>
+            <thead><tr><th>Provinsi asal</th><th>Provinsi tujuan</th><th class="ang">Transaksi</th><th class="ang">Beras fitrah</th><th class="ang">Zakat maal</th></tr></thead>
             <tbody>
                 @forelse ($a['arus'] as $r)
                     <tr>
